@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
+from collections import defaultdict
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 
+from benchmark.adapters.base import Adapter, Pair
 from benchmark.models import Clock, Confidence, Diagnostics, Event, Interval, LogLine
+
+_CLOCK_WARNING = (
+    "Managed clock does not fit inside the host wait; clocks may be out of sync."
+)
 
 
 def first(
@@ -86,9 +93,11 @@ def _interval(
     end_lines: tuple[int, ...],
     *,
     parent_id: str | None = None,
+    part: str | None = None,
+    step: str | None = None,
 ) -> Interval:
     interval = Interval(
-        id=make_id(category, None, None, name, start_lines[0]),
+        id=make_id(category, part, step, name, start_lines[0]),
         name=name,
         category=category,
         clock=clock,
@@ -98,6 +107,8 @@ def _interval(
         end_confidence=end_confidence,
         lines=tuple(dict.fromkeys(start_lines + end_lines)),
         parent_id=parent_id,
+        part=part,
+        step=step,
     )
     return interval
 
@@ -119,23 +130,35 @@ def build_outer_intervals(
         return []
 
     if not managed_lines:
+        wait_start = boundary(
+            events,
+            ("host.pause", "host.run_in_instance"),
+            clock=Clock.OUTER,
+        )
+        if wait_start is None:
+            if diagnostics is not None:
+                diagnostics.warnings.append(
+                    "No managed instance found; single-clock run."
+                )
+            start_line = lines[0]
+            end_line = lines[-1]
+            return [
+                _interval(
+                    "run",
+                    "run",
+                    start_line.clock,
+                    start_line.time,
+                    end_line.time,
+                    Confidence.EXPLICIT,
+                    Confidence.LOWER_BOUND,
+                    (start_line.number,),
+                    (end_line.number,),
+                )
+            ]
         if diagnostics is not None:
-            diagnostics.warnings.append("No managed instance found; single-clock run.")
-        start_line = lines[0]
-        end_line = lines[-1]
-        return [
-            _interval(
-                "run",
-                "run",
-                start_line.clock,
-                start_line.time,
-                end_line.time,
-                Confidence.EXPLICIT,
-                Confidence.LOWER_BOUND,
-                (start_line.number,),
-                (end_line.number,),
-            )
-        ]
+            warning = "Managed build log was not retrieved."
+            if warning not in diagnostics.warnings:
+                diagnostics.warnings.append(warning)
     if not outer_lines:
         return []
 
@@ -241,11 +264,13 @@ def build_outer_intervals(
             ),
         )
 
-    last_managed_line = managed_lines[-1].number
-    retrieval_end = next(
-        (line for line in outer_lines if line.number > last_managed_line), None
-    )
-    if wait_start and wait_end and retrieval_end:
+    retrieval_end = None
+    if managed_lines:
+        last_managed_line = managed_lines[-1].number
+        retrieval_end = next(
+            (line for line in outer_lines if line.number > last_managed_line), None
+        )
+    if managed_lines and wait_start and wait_end and retrieval_end:
         add(
             "host.log_retrieval",
             "host log retrieval",
@@ -267,11 +292,739 @@ def build_outer_intervals(
             end_lines=(tN.number,),
             end_confidence=Confidence.LOWER_BOUND,
         )
-    for interval in intervals:
-        if interval.parent_id is not None:
-            parent = next(
-                (item for item in intervals if item.id == interval.parent_id), None
-            )
-            if parent is not None:
-                parent.children.append(interval.id)
+    link_intervals(intervals)
     return intervals
+
+
+def link_intervals(intervals: list[Interval]) -> None:
+    """Fill parent-to-child links and put intervals in report order."""
+    intervals.sort(
+        key=lambda interval: (
+            interval.clock != Clock.OUTER,
+            interval.start,
+            -(
+                interval.duration_seconds
+                if interval.duration_seconds is not None
+                else 0.0
+            ),
+            interval.id,
+        )
+    )
+    by_id = {interval.id: interval for interval in intervals}
+    for interval in intervals:
+        interval.children.clear()
+    for interval in intervals:
+        if interval.parent_id is None:
+            continue
+        parent = by_id.get(interval.parent_id)
+        if parent is not None:
+            parent.children.append(interval.id)
+
+
+def _lines_for_clock(lines: Sequence[LogLine], clock: Clock) -> list[LogLine]:
+    return [line for line in lines if line.clock == clock]
+
+
+def _event_key(event: Event) -> tuple[datetime, int]:
+    return event.time, event.lines[0]
+
+
+class _EventIndex:
+    """Sorted event lookup tables for one clock."""
+
+    def __init__(self, events: Sequence[Event]) -> None:
+        self.events = sorted(events, key=_event_key)
+        self.by_kind: dict[str, list[Event]] = defaultdict(list)
+        for event in self.events:
+            self.by_kind[event.kind].append(event)
+        self.keys = {
+            kind: [_event_key(event) for event in kind_events]
+            for kind, kind_events in self.by_kind.items()
+        }
+
+    def between(
+        self,
+        kinds: set[str],
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> list[Event]:
+        result: list[Event] = []
+        for kind in kinds:
+            kind_events = self.by_kind.get(kind, [])
+            kind_keys = self.keys.get(kind, [])
+            left = bisect_left(kind_keys, (start, -1)) if start is not None else 0
+            right = (
+                bisect_right(kind_keys, (end, 10**18))
+                if end is not None
+                else len(kind_events)
+            )
+            result.extend(kind_events[left:right])
+        return sorted(result, key=_event_key)
+
+    def after(
+        self,
+        kinds: set[str],
+        time: datetime,
+        *,
+        before: datetime | None = None,
+    ) -> Event | None:
+        candidates: list[Event] = []
+        for kind in kinds:
+            kind_events = self.by_kind.get(kind, [])
+            kind_keys = self.keys.get(kind, [])
+            index = bisect_right(kind_keys, (time, 10**18))
+            if index < len(kind_events):
+                event = kind_events[index]
+                if before is None or event.time <= before:
+                    candidates.append(event)
+        return min(candidates, key=_event_key, default=None)
+
+
+def _add_build_interval(
+    intervals: list[Interval],
+    category: str,
+    name: str,
+    clock: Clock,
+    start: datetime,
+    end: datetime | None,
+    start_confidence: Confidence,
+    end_confidence: Confidence,
+    start_lines: tuple[int, ...],
+    end_lines: tuple[int, ...],
+    *,
+    parent_id: str | None = None,
+    part: str | None = None,
+    step: str | None = None,
+) -> Interval | None:
+    if end is not None and end < start:
+        return None
+    interval = _interval(
+        category,
+        name,
+        clock,
+        start,
+        end,
+        start_confidence,
+        end_confidence,
+        start_lines,
+        end_lines,
+        parent_id=parent_id,
+        part=part,
+        step=step,
+    )
+    intervals.append(interval)
+    return interval
+
+
+def _containing_parent(
+    intervals: Sequence[Interval],
+    start: datetime,
+    end: datetime | None,
+    clock: Clock,
+) -> Interval | None:
+    """Return the most specific interval that fully contains a range."""
+    if end is None:
+        return None
+    rank = {"finalize": 0, "part.step": 1, "managed": 2}
+    candidates: list[tuple[int, float, str, Interval]] = []
+    for interval in intervals:
+        if (
+            interval.clock == clock
+            and interval.end is not None
+            and interval.start <= start
+            and end <= interval.end
+        ):
+            candidates.append(
+                (
+                    rank.get(interval.category, 3),
+                    (interval.end - interval.start).total_seconds(),
+                    interval.id,
+                    interval,
+                )
+            )
+    if not candidates:
+        return None
+    return min(candidates, key=lambda item: (item[0], item[1], item[2]))[3]
+
+
+def build_build_intervals(
+    events: Sequence[Event],
+    lines: Sequence[LogLine],
+    outer_intervals: Sequence[Interval],
+    pairs: Sequence[Pair] = (),
+    diagnostics: Diagnostics | None = None,
+) -> list[Interval]:
+    """Build managed-build intervals on the build clock.
+
+    The build clock is the managed clock when the log contains one, otherwise
+    the outer clock.  Events from the other clock are deliberately ignored.
+    """
+    managed_lines = _lines_for_clock(lines, Clock.MANAGED)
+    if not managed_lines and any(
+        interval.category == "host.wait" for interval in outer_intervals
+    ):
+        return []
+    build_clock = Clock.MANAGED if managed_lines else Clock.OUTER
+    build_lines = _lines_for_clock(lines, build_clock)
+    if not build_lines or not lines:
+        return []
+
+    build_events = sorted(
+        (event for event in events if event.clock == build_clock), key=_event_key
+    )
+    event_index = _EventIndex(build_events)
+    app_starts = event_index.by_kind.get("app.start", [])
+    if app_starts:
+        after_start = app_starts[-1].time
+        m0_line = next(
+            (line for line in build_lines if line.time >= after_start),
+            build_lines[-1],
+        )
+    else:
+        m0_line = build_lines[0]
+    m0 = m0_line.time
+
+    finalize_end_kinds = {"finalize.packed", "rock.exported"}
+    for pair in pairs:
+        if pair.category.startswith("finalize."):
+            finalize_end_kinds.add(pair.end_kind)
+    finalize_ends = event_index.between(finalize_end_kinds, start=m0)
+    if finalize_ends:
+        m_n_event = max(finalize_ends, key=_event_key)
+        m_n = m_n_event.time
+        m_n_lines = m_n_event.lines
+        m_n_explicit = True
+    else:
+        last_line = build_lines[-1]
+        m_n = last_line.time
+        m_n_lines = (last_line.number,)
+        m_n_explicit = False
+
+    host_wait = next(
+        (interval for interval in outer_intervals if interval.category == "host.wait"),
+        None,
+    )
+    run = next(
+        (interval for interval in outer_intervals if interval.category == "run"), None
+    )
+    managed_parent = host_wait or run
+    intervals: list[Interval] = []
+    managed = _add_build_interval(
+        intervals,
+        "managed",
+        "build",
+        build_clock,
+        m0,
+        m_n,
+        Confidence.EXPLICIT,
+        Confidence.EXPLICIT if m_n_explicit else Confidence.INFERRED,
+        (m0_line.number,),
+        m_n_lines,
+        parent_id=managed_parent.id if managed_parent else None,
+    )
+    if managed is None:
+        return []
+
+    setup_end = next(
+        iter(
+            event_index.between(
+                {"env.build_packages", "env.build_snaps", "step.start"},
+                start=m0,
+            )
+        ),
+        None,
+    )
+    if setup_end is not None:
+        _add_build_interval(
+            intervals,
+            "managed.setup",
+            "application setup",
+            build_clock,
+            m0,
+            setup_end.time,
+            Confidence.EXPLICIT,
+            Confidence.EXPLICIT,
+            (m0_line.number,),
+            setup_end.lines,
+            parent_id=managed.id,
+        )
+
+    build_packages = next(
+        iter(event_index.between({"env.build_packages"}, start=m0)), None
+    )
+    build_packages_interval: Interval | None = None
+    if build_packages is not None:
+        packages_end = event_index.after(
+            {"env.build_snaps", "step.start"}, build_packages.time
+        )
+        if packages_end is not None:
+            build_packages_interval = _add_build_interval(
+                intervals,
+                "env.build_packages",
+                "build packages",
+                build_clock,
+                build_packages.time,
+                packages_end.time,
+                Confidence.EXPLICIT,
+                Confidence.EXPLICIT,
+                build_packages.lines,
+                packages_end.lines,
+                parent_id=managed.id,
+            )
+        apt_events = event_index.between(
+            {"env.apt_update", "env.apt_install"}, start=build_packages.time
+        )
+        apt_update = next(
+            (event for event in apt_events if event.kind == "env.apt_update"), None
+        )
+        apt_install = next(
+            (event for event in apt_events if event.kind == "env.apt_install"), None
+        )
+        if (
+            packages_end is not None
+            and build_packages_interval is not None
+            and apt_update is not None
+        ):
+            _add_build_interval(
+                intervals,
+                "env.apt_update",
+                "apt update",
+                build_clock,
+                apt_update.time,
+                apt_install.time if apt_install else packages_end.time,
+                Confidence.EXPLICIT,
+                Confidence.EXPLICIT if apt_install else Confidence.INFERRED,
+                apt_update.lines,
+                apt_install.lines if apt_install else packages_end.lines,
+                parent_id=build_packages_interval.id,
+            )
+        if (
+            packages_end is not None
+            and build_packages_interval is not None
+            and apt_install is not None
+        ):
+            _add_build_interval(
+                intervals,
+                "env.apt_install",
+                "apt install",
+                build_clock,
+                apt_install.time,
+                packages_end.time,
+                Confidence.EXPLICIT,
+                Confidence.INFERRED,
+                apt_install.lines,
+                packages_end.lines,
+                parent_id=build_packages_interval.id,
+            )
+
+    build_snaps = next(iter(event_index.between({"env.build_snaps"}, start=m0)), None)
+    if build_snaps is not None:
+        snaps_end = event_index.after({"step.start"}, build_snaps.time)
+        if snaps_end is not None:
+            _add_build_interval(
+                intervals,
+                "env.build_snaps",
+                "build snaps",
+                build_clock,
+                build_snaps.time,
+                snaps_end.time,
+                Confidence.EXPLICIT,
+                Confidence.INFERRED,
+                build_snaps.lines,
+                snaps_end.lines,
+                parent_id=managed.id,
+            )
+
+    step_starts = event_index.between({"step.start"}, start=m0)
+    last_step_start = step_starts[-1].time if step_starts else None
+    finalize_start_kinds = {
+        "finalize.metadata",
+        "finalize.linters",
+        "finalize.pack",
+    }
+    for pair in pairs:
+        if pair.category.startswith("finalize."):
+            finalize_start_kinds.add(pair.start_kind)
+    f0_candidates = [
+        event
+        for event in event_index.between(finalize_start_kinds, start=m0)
+        if last_step_start is None or event.time > last_step_start
+    ]
+    f0_event = min(f0_candidates, key=_event_key, default=None)
+    f0 = f0_event.time if f0_event is not None else None
+    f0_lines = f0_event.lines if f0_event is not None else ()
+
+    step_intervals: list[Interval] = []
+    for index, start_event in enumerate(step_starts):
+        if index + 1 < len(step_starts):
+            end = step_starts[index + 1].time
+            end_lines = step_starts[index + 1].lines
+        elif f0 is not None:
+            end = f0
+            end_lines = f0_lines
+        else:
+            end = m_n
+            end_lines = m_n_lines
+        name = f"{start_event.step} ({start_event.part})"
+        interval = _add_build_interval(
+            intervals,
+            "part.step",
+            name,
+            build_clock,
+            start_event.time,
+            end,
+            Confidence.EXPLICIT,
+            Confidence.INFERRED,
+            start_event.lines,
+            end_lines,
+            parent_id=managed.id,
+            part=start_event.part,
+            step=start_event.step,
+        )
+        if interval is not None:
+            step_intervals.append(interval)
+
+    download_end_kinds = {
+        "download.stage_snap",
+        "step.scriptlet",
+        "download.source",
+        "step.start",
+    }
+    for pull in (
+        interval
+        for interval in step_intervals
+        if interval.step == "pull" and interval.end is not None
+    ):
+        pull_start = pull.start
+        pull_end = pull.end
+        assert pull_end is not None
+        inside = event_index.between(
+            {
+                "download.stage_packages_start",
+                "download.stage_snap",
+                "step.scriptlet",
+                "download.source",
+                "step.start",
+                "ctl.done",
+            },
+            start=pull_start,
+            end=pull_end,
+        )
+        for start_event in (
+            event for event in inside if event.kind == "download.stage_packages_start"
+        ):
+            end_event = event_index.after(
+                download_end_kinds, start_event.time, before=pull_end
+            )
+            _add_build_interval(
+                intervals,
+                "download.stage_packages",
+                "stage packages",
+                build_clock,
+                start_event.time,
+                end_event.time if end_event else pull_end,
+                Confidence.EXPLICIT,
+                Confidence.INFERRED,
+                start_event.lines,
+                end_event.lines if end_event else pull.lines[-1:],
+                parent_id=pull.id,
+            )
+        for start_event in (
+            event for event in inside if event.kind == "download.stage_snap"
+        ):
+            end_event = event_index.after(
+                download_end_kinds, start_event.time, before=pull_end
+            )
+            _add_build_interval(
+                intervals,
+                "download.stage_snap",
+                start_event.name or "stage snap",
+                build_clock,
+                start_event.time,
+                end_event.time if end_event else pull_end,
+                Confidence.EXPLICIT,
+                Confidence.INFERRED,
+                start_event.lines,
+                end_event.lines if end_event else pull.lines[-1:],
+                parent_id=pull.id,
+            )
+        for start_event in (
+            event for event in inside if event.kind == "download.source"
+        ):
+            end_event = event_index.after(
+                {"ctl.done"}, start_event.time, before=pull_end
+            )
+            _add_build_interval(
+                intervals,
+                "download.source",
+                start_event.name or "source",
+                build_clock,
+                start_event.time,
+                end_event.time if end_event else pull_end,
+                Confidence.EXPLICIT,
+                Confidence.EXPLICIT if end_event else Confidence.INFERRED,
+                start_event.lines,
+                end_event.lines if end_event else pull.lines[-1:],
+                parent_id=pull.id,
+            )
+
+    finalize_interval: Interval | None = None
+    if f0_event is not None:
+        finalize_interval = _add_build_interval(
+            intervals,
+            "finalize",
+            "finalize",
+            build_clock,
+            f0_event.time,
+            m_n,
+            Confidence.EXPLICIT,
+            Confidence.EXPLICIT if m_n_explicit else Confidence.INFERRED,
+            f0_event.lines,
+            m_n_lines,
+            parent_id=managed.id,
+        )
+    if finalize_interval is not None:
+        for start_event in event_index.between(
+            {"finalize.metadata"}, start=finalize_interval.start, end=m_n
+        ):
+            if start_event.time >= m_n:
+                continue
+            end_event = event_index.after(
+                {"finalize.linters", "finalize.pack"},
+                start_event.time,
+                before=m_n,
+            )
+            _add_build_interval(
+                intervals,
+                "finalize.metadata",
+                "metadata",
+                build_clock,
+                start_event.time,
+                end_event.time if end_event else m_n,
+                Confidence.EXPLICIT,
+                Confidence.INFERRED,
+                start_event.lines,
+                end_event.lines if end_event else m_n_lines,
+                parent_id=finalize_interval.id,
+            )
+        for start_event in event_index.between(
+            {"finalize.linters"}, start=finalize_interval.start, end=m_n
+        ):
+            if start_event.time >= m_n:
+                continue
+            end_event = event_index.after(
+                {"finalize.pack"}, start_event.time, before=m_n
+            )
+            _add_build_interval(
+                intervals,
+                "finalize.linters",
+                "linters",
+                build_clock,
+                start_event.time,
+                end_event.time if end_event else m_n,
+                Confidence.EXPLICIT,
+                Confidence.INFERRED,
+                start_event.lines,
+                end_event.lines if end_event else m_n_lines,
+                parent_id=finalize_interval.id,
+            )
+
+    pair_intervals: list[Interval] = []
+    for pair in pairs:
+        starts = event_index.between({pair.start_kind}, start=m0, end=m_n)
+        for start_event in starts:
+            next_start_event = event_index.after({pair.start_kind}, start_event.time)
+            next_start = next_start_event.time if next_start_event else None
+            end_event = event_index.after(
+                {pair.end_kind}, start_event.time, before=next_start
+            )
+            if (
+                next_start is not None
+                and end_event is not None
+                and end_event.time >= next_start
+            ):
+                end_event = None
+            if end_event is not None:
+                end = end_event.time
+                end_lines = end_event.lines
+                end_confidence = Confidence.EXPLICIT
+            else:
+                fallback: list[tuple[datetime, tuple[int, ...]]] = []
+                next_step = event_index.after({"step.start"}, start_event.time)
+                if next_step is not None:
+                    fallback.append((next_step.time, next_step.lines))
+                if f0 is not None and f0 > start_event.time:
+                    fallback.append((f0, f0_lines))
+                if m_n > start_event.time:
+                    fallback.append((m_n, m_n_lines))
+                if fallback:
+                    end, end_lines = min(fallback, key=lambda item: item[0])
+                else:
+                    end, end_lines = None, ()
+                end_confidence = Confidence.INFERRED
+            parent = _containing_parent(intervals, start_event.time, end, build_clock)
+            interval = _add_build_interval(
+                intervals,
+                pair.category,
+                pair.name.format(name=start_event.name or ""),
+                build_clock,
+                start_event.time,
+                end,
+                Confidence.EXPLICIT,
+                end_confidence,
+                start_event.lines,
+                end_lines,
+                parent_id=parent.id if parent else managed.id,
+            )
+            if interval is not None:
+                pair_intervals.append(interval)
+
+    pair_ids = {interval.id for interval in pair_intervals}
+    for pair_interval in pair_intervals:
+        if not pair_interval.category.startswith("finalize."):
+            continue
+        intervals[:] = [
+            interval
+            for interval in intervals
+            if interval.id in pair_ids
+            or interval.category != pair_interval.category
+            or interval.start != pair_interval.start
+        ]
+
+    if host_wait is not None and host_wait.end is not None:
+        if m0 > host_wait.start:
+            _add_build_interval(
+                intervals,
+                "host.unattributed",
+                "managed startup",
+                Clock.OUTER,
+                host_wait.start,
+                m0,
+                Confidence.EXPLICIT,
+                Confidence.EXPLICIT,
+                host_wait.lines[:1],
+                (m0_line.number,),
+                parent_id=host_wait.id,
+            )
+        elif m0 < host_wait.start:
+            _warn_clock(diagnostics)
+        if m_n < host_wait.end:
+            _add_build_interval(
+                intervals,
+                "host.unattributed",
+                "managed exit",
+                Clock.OUTER,
+                m_n,
+                host_wait.end,
+                Confidence.EXPLICIT,
+                Confidence.EXPLICIT,
+                m_n_lines,
+                host_wait.lines[-1:],
+                parent_id=host_wait.id,
+            )
+        elif m_n > host_wait.end:
+            _warn_clock(diagnostics)
+
+    return intervals
+
+
+def _warn_clock(diagnostics: Diagnostics | None) -> None:
+    if diagnostics is not None and _CLOCK_WARNING not in diagnostics.warnings:
+        diagnostics.warnings.append(_CLOCK_WARNING)
+
+
+def build_intervals(
+    events: Sequence[Event],
+    lines: Sequence[LogLine],
+    diagnostics: Diagnostics | None = None,
+    *,
+    adapters: Sequence[Adapter] | None = None,
+) -> list[Interval]:
+    """Build and link both the outer and managed-build interval trees."""
+    if adapters is None:
+        from benchmark.events import select_adapters
+
+        adapters = select_adapters(lines, "auto")
+    pairs = [pair for adapter in adapters for pair in adapter.pairs()]
+
+    intervals = build_outer_intervals(events, lines, diagnostics)
+    intervals.extend(
+        build_build_intervals(events, lines, intervals, pairs, diagnostics)
+    )
+    link_intervals(intervals)
+    return intervals
+
+
+def _merged_seconds(ranges: list[tuple[datetime, datetime]]) -> float:
+    if not ranges:
+        return 0.0
+    ranges.sort()
+    merged: list[list[datetime]] = [[ranges[0][0], ranges[0][1]]]
+    for start, end in ranges[1:]:
+        if start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return sum((end - start).total_seconds() for start, end in merged)
+
+
+def compute_exclusive(intervals: list[Interval]) -> None:
+    """Set exclusive time and add summary gaps for long uncovered ranges."""
+    summary_ids = {
+        interval.id
+        for interval in intervals
+        if interval.category == "unattributed"
+        and interval.name == "unattributed"
+        and interval.start_confidence is Confidence.UNKNOWN
+    }
+    if summary_ids:
+        intervals[:] = [
+            interval for interval in intervals if interval.id not in summary_ids
+        ]
+        for interval in intervals:
+            interval.children[:] = [
+                child for child in interval.children if child not in summary_ids
+            ]
+
+    by_id = {interval.id: interval for interval in intervals}
+    for parent in list(intervals):
+        if parent.end is None:
+            continue
+        ranges: list[tuple[datetime, datetime]] = []
+        for child_id in parent.children:
+            child = by_id.get(child_id)
+            if child is None or child.end is None:
+                continue
+            same_clock = child.clock == parent.clock
+            managed_wait = (
+                parent.category == "host.wait" and child.category == "managed"
+            )
+            if not (same_clock or managed_wait):
+                continue
+            start = max(parent.start, child.start)
+            end = min(parent.end, child.end)
+            if end > start:
+                ranges.append((start, end))
+        duration = (parent.end - parent.start).total_seconds()
+        exclusive = max(0.0, round(duration - _merged_seconds(ranges), 3))
+        parent.exclusive_seconds = exclusive
+        summarize = parent.category == "managed" or (
+            parent.category == "part.step" and parent.step == "pull"
+        )
+        if summarize and exclusive > 0.5:
+            gap = _interval(
+                "unattributed",
+                "unattributed",
+                parent.clock,
+                parent.start,
+                parent.start + timedelta(seconds=exclusive),
+                Confidence.UNKNOWN,
+                Confidence.UNKNOWN,
+                parent.lines[:1],
+                (),
+                parent_id=parent.id,
+            )
+            intervals.append(gap)
+            parent.children.append(gap.id)
+
+    link_intervals(intervals)
