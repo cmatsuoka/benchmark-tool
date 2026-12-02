@@ -70,6 +70,7 @@ class Interval:
 @dataclass(slots=True)
 class Download:
     kind: str
+    is_total: bool
     name: str
     time: datetime
     size_bytes: int | None

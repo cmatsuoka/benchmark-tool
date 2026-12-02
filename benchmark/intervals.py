@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
 from benchmark.adapters.base import Adapter, Pair
-from benchmark.models import Clock, Confidence, Diagnostics, Event, Interval, LogLine
+from benchmark.models import (
+    Clock,
+    Confidence,
+    Diagnostics,
+    Download,
+    Event,
+    Interval,
+    LogLine,
+)
 
 _CLOCK_WARNING = (
     "Managed clock does not fit inside the host wait; clocks may be out of sync."
@@ -953,6 +962,96 @@ def build_intervals(
     )
     link_intervals(intervals)
     return intervals
+
+
+_SIZE_PATTERN = re.compile(
+    r"^\s*(?P<number>\d+(?:\.\d+)?)\s*(?P<unit>[kKmMgGtTpP]?)B\s*$"
+)
+_SIZE_MULTIPLIERS = {
+    "": 1,
+    "k": 1000,
+    "m": 1000**2,
+    "g": 1000**3,
+    "t": 1000**4,
+    "p": 1000**5,
+}
+
+
+def parse_size(value: str) -> int | None:
+    """Parse an SI size such as ``298 kB`` or ``7792 B`` into bytes."""
+    match = _SIZE_PATTERN.match(value)
+    if match is None:
+        return None
+    return round(
+        float(match.group("number")) * _SIZE_MULTIPLIERS[match.group("unit").lower()]
+    )
+
+
+def _is_size_marker(event: Event) -> bool:
+    """Return True for a size observation that enriches another download."""
+    return event.name is None and "file" in event.attrs and "size" in event.attrs
+
+
+def _attach_size(records: list[Download], event: Event, size: int | None) -> None:
+    if size is None:
+        return
+    file_name = str(event.attrs.get("file", "")).rsplit("/", 1)[-1]
+    candidates = [
+        record
+        for record in records
+        if not record.is_total
+        and record.size_bytes is None
+        and record.time <= event.time
+    ]
+    if not candidates:
+        return
+    matching = [record for record in candidates if file_name.startswith(record.name)]
+    target = max(
+        matching or candidates, key=lambda record: (record.time, record.lines[0])
+    )
+    target.size_bytes = size
+
+
+def build_downloads(
+    events: Sequence[Event],
+    intervals: Sequence[Interval],
+) -> list[Download]:
+    """Build download records from ``download.*`` events."""
+    interval_by_start: dict[tuple[str, int], Interval] = {}
+    for interval in intervals:
+        if interval.lines:
+            interval_by_start.setdefault(
+                (interval.category, interval.lines[0]), interval
+            )
+
+    download_events = sorted(
+        (event for event in events if event.kind.startswith("download.")),
+        key=_event_key,
+    )
+    records: list[Download] = []
+    for event in download_events:
+        if event.kind.endswith("_start"):
+            continue
+        size_attr = event.attrs.get("size")
+        size = parse_size(size_attr) if isinstance(size_attr, str) else None
+        if _is_size_marker(event):
+            _attach_size(records, event, size)
+            continue
+        interval = interval_by_start.get((event.kind, event.lines[0]))
+        records.append(
+            Download(
+                kind=event.kind,
+                is_total=event.kind.endswith("_total"),
+                name=event.name or event.kind,
+                time=event.time,
+                size_bytes=size,
+                duration_seconds=(
+                    interval.duration_seconds if interval is not None else None
+                ),
+                lines=event.lines,
+            )
+        )
+    return records
 
 
 def _merged_seconds(ranges: list[tuple[datetime, datetime]]) -> float:
