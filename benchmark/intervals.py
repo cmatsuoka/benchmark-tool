@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
 from benchmark.adapters.base import Adapter, Pair
@@ -453,6 +453,7 @@ def build_build_intervals(
     outer_intervals: Sequence[Interval],
     pairs: Sequence[Pair] = (),
     diagnostics: Diagnostics | None = None,
+    completion_kinds: Collection[str] = (),
 ) -> list[Interval]:
     """Build managed-build intervals on the build clock.
 
@@ -484,11 +485,9 @@ def build_build_intervals(
         m0_line = build_lines[0]
     m0 = m0_line.time
 
-    finalize_end_kinds = {"finalize.packed", "rock.exported"}
-    for pair in pairs:
-        if pair.category.startswith("finalize."):
-            finalize_end_kinds.add(pair.end_kind)
-    finalize_ends = event_index.between(finalize_end_kinds, start=m0)
+    # The build end is the last adapter-declared completion event, not any
+    # finalize.* pair end.
+    finalize_ends = event_index.between(set(completion_kinds), start=m0)
     if finalize_ends:
         m_n_event = max(finalize_ends, key=_event_key)
         m_n = m_n_event.time
@@ -946,10 +945,11 @@ def build_intervals(
 
         adapters = select_adapters(lines, "auto")
     pairs = [pair for adapter in adapters for pair in adapter.pairs()]
+    completion = {kind for adapter in adapters for kind in adapter.completion_kinds()}
 
     intervals = build_outer_intervals(events, lines, diagnostics)
     intervals.extend(
-        build_build_intervals(events, lines, intervals, pairs, diagnostics)
+        build_build_intervals(events, lines, intervals, pairs, diagnostics, completion)
     )
     link_intervals(intervals)
     return intervals
@@ -1008,9 +1008,9 @@ def compute_exclusive(intervals: list[Interval]) -> None:
         duration = (parent.end - parent.start).total_seconds()
         exclusive = max(0.0, round(duration - _merged_seconds(ranges), 3))
         parent.exclusive_seconds = exclusive
-        summarize = parent.category == "managed" or (
-            parent.category == "part.step" and parent.step == "pull"
-        )
+        # Leaves are one measured activity; only containers (or the build)
+        # get an unattributed summary of their uncovered time.
+        summarize = parent.category == "managed" or bool(parent.children)
         if summarize and exclusive > 0.5:
             gap = _interval(
                 "unattributed",

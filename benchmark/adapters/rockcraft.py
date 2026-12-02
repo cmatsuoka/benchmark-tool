@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from benchmark.adapters.base import Extractor, Pair, Rule
@@ -65,6 +65,9 @@ class RockcraftAdapter:
             ),
             Pair("rock.export", "rock.exported", "finalize.export", "export {name}"),
         ]
+
+    def completion_kinds(self) -> Collection[str]:
+        return {"rock.exported"}
 
 
 _RULES: tuple[Rule, ...] = (

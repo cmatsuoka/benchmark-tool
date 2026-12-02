@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -37,3 +37,5 @@ class Adapter(Protocol):
     def rules(self) -> Sequence[Rule]: ...
 
     def pairs(self) -> Sequence[Pair]: ...
+
+    def completion_kinds(self) -> Collection[str]: ...

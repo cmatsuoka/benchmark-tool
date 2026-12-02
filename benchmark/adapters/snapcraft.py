@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from benchmark.adapters.base import Extractor, Pair, Rule
@@ -35,6 +35,9 @@ class SnapcraftAdapter:
 
     def pairs(self) -> Sequence[Pair]:
         return []
+
+    def completion_kinds(self) -> Collection[str]:
+        return {"finalize.packed"}
 
 
 _RULES: tuple[Rule, ...] = (

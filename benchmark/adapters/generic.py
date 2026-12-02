@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 
 from benchmark.adapters.base import Extractor, Pair, Rule
@@ -89,6 +89,9 @@ class GenericAdapter:
 
     def pairs(self) -> Sequence[Pair]:
         return [Pair("finalize.pack", "finalize.packed", "finalize.pack", "pack")]
+
+    def completion_kinds(self) -> Collection[str]:
+        return {"finalize.packed"}
 
 
 _RULES: tuple[Rule, ...] = (
