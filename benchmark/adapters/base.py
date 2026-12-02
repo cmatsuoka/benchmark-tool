@@ -7,7 +7,7 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from benchmark.models import Clock, LogLine
+from benchmark.models import Clock, Event, LogLine
 
 Extractor = Callable[[re.Match[str], LogLine], dict[str, Any]]
 
@@ -19,6 +19,7 @@ class Rule:
     clock: Clock | None = None
     extract: Extractor | None = None
     subprocess_output: bool = False
+    library: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,3 +40,23 @@ class Adapter(Protocol):
     def pairs(self) -> Sequence[Pair]: ...
 
     def completion_kinds(self) -> Collection[str]: ...
+
+    def metadata(
+        self, events: Sequence[Event], lines: Sequence[LogLine]
+    ) -> dict[str, str | None]: ...
+
+
+class BaseAdapter:
+    """Base implementation for adapters with no optional capabilities."""
+
+    def pairs(self) -> Sequence[Pair]:
+        return ()
+
+    def completion_kinds(self) -> Collection[str]:
+        return ()
+
+    def metadata(
+        self, events: Sequence[Event], lines: Sequence[LogLine]
+    ) -> dict[str, str | None]:
+        _ = (events, lines)
+        return {}

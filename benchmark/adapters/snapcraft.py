@@ -6,8 +6,8 @@ import re
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from benchmark.adapters.base import Extractor, Pair, Rule
-from benchmark.models import LogLine
+from benchmark.adapters.base import BaseAdapter, Extractor, Pair, Rule
+from benchmark.models import Clock, Event, LogLine
 
 
 def _name(match: re.Match[str], _line: LogLine) -> dict[str, Any]:
@@ -18,11 +18,27 @@ def _legacy_fallback(_match: re.Match[str], _line: LogLine) -> dict[str, Any]:
     return {"attrs": {"code_path": "legacy-fallback"}}
 
 
-def _rule(kind: str, pattern: str, *, extract: Extractor | None = None) -> Rule:
-    return Rule(kind, re.compile(pattern), extract=extract)
+def _base(match: re.Match[str], _line: LogLine) -> dict[str, Any]:
+    return {"attrs": {"base": match.group("base")}}
 
 
-class SnapcraftAdapter:
+def _rule(
+    kind: str,
+    pattern: str,
+    *,
+    clock: Clock | None = None,
+    extract: Extractor | None = None,
+) -> Rule:
+    return Rule(
+        kind,
+        re.compile(pattern),
+        clock=clock,
+        extract=extract,
+        library="snapcraft",
+    )
+
+
+class SnapcraftAdapter(BaseAdapter):
     name = "snapcraft"
 
     def detect(self, lines: Sequence[LogLine]) -> bool:
@@ -39,6 +55,14 @@ class SnapcraftAdapter:
     def completion_kinds(self) -> Collection[str]:
         return {"finalize.packed"}
 
+    def metadata(
+        self, events: Sequence[Event], lines: Sequence[LogLine]
+    ) -> dict[str, str | None]:
+        _ = lines
+        if any(event.kind == "app.legacy_fallback" for event in events):
+            return {"code_path": "legacy-fallback"}
+        return {}
+
 
 _RULES: tuple[Rule, ...] = (
     _rule(
@@ -54,5 +78,11 @@ _RULES: tuple[Rule, ...] = (
         "finalize.packed",
         r"^Created snap package (?P<name>\S+)",
         extract=_name,
+    ),
+    _rule(
+        "app.base",
+        r"^Converted name '.*-(?P<base>core\d+)' to instance name",
+        clock=Clock.OUTER,
+        extract=_base,
     ),
 )

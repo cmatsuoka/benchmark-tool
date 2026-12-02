@@ -40,6 +40,7 @@ class Event:
     step: str | None = None
     name: str | None = None
     attrs: Mapping[str, str | int | float | bool] = field(default_factory=dict)
+    library: str | None = None
 
 
 @dataclass(slots=True)
@@ -96,6 +97,7 @@ class Diagnostics:
     untimestamped_lines: int = 0
     top_unmatched: list[tuple[str, int]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    codes: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -108,4 +110,4 @@ class Report:
     downloads: list[Download]
     findings: list[Finding]
     diagnostics: Diagnostics
-    summary: dict[str, float | None]
+    summary: dict[str, object]

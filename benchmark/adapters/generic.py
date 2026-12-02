@@ -7,8 +7,8 @@ import re
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from benchmark.adapters.base import Extractor, Pair, Rule
-from benchmark.models import Clock, LogLine
+from benchmark.adapters.base import BaseAdapter, Extractor, Pair, Rule
+from benchmark.models import Clock, Event, LogLine
 
 
 def _fields(match: re.Match[str], _line: LogLine) -> dict[str, Any]:
@@ -68,6 +68,7 @@ def _rule(
     clock: Clock | None = None,
     extract: Extractor | None = _fields,
     subprocess_output: bool = False,
+    library: str = "craft-application",
 ) -> Rule:
     return Rule(
         kind,
@@ -75,10 +76,11 @@ def _rule(
         clock=clock,
         extract=extract,
         subprocess_output=subprocess_output,
+        library=library,
     )
 
 
-class GenericAdapter:
+class GenericAdapter(BaseAdapter):
     name = "generic"
 
     def detect(self, lines: Sequence[LogLine]) -> bool:  # noqa: ARG002
@@ -93,10 +95,20 @@ class GenericAdapter:
     def completion_kinds(self) -> Collection[str]:
         return {"finalize.packed"}
 
+    def metadata(
+        self, events: Sequence[Event], lines: Sequence[LogLine]
+    ) -> dict[str, str | None]:
+        _ = (events, lines)
+        return {}
+
 
 _RULES: tuple[Rule, ...] = (
     _rule("app.start", r"^Starting (?P<tool>[\w-]+), version (?P<version>\S+)"),
-    _rule("app.command", r"^command: (?P<command>[\w-]+), arguments:"),
+    _rule(
+        "app.command",
+        r"^command: (?P<command>[\w-]+), arguments:"
+        r"(?:.*\bbuild_for='(?P<build_for>[^']+)')?",
+    ),
     _rule("app.command", r"^Running '(?P<tool>[\w-]+) (?P<command>[\w-]+)'\."),
     _rule("app.build_plan", r"^Build plan contains (?P<count>\d+) build"),
     _rule(
@@ -112,7 +124,12 @@ _RULES: tuple[Rule, ...] = (
         r"^Launching managed (?P<os>\S+) (?P<release>\S+) instance",
         clock=Clock.OUTER,
     ),
-    _rule("container.launch", r"^Launching instance\.\.\.", clock=Clock.OUTER),
+    _rule(
+        "container.launch",
+        r"^Launching instance\.\.\.",
+        clock=Clock.OUTER,
+        library="craft-providers",
+    ),
     _rule(
         "container.base_reused",
         r"^Instance '.*' is ready\.",
@@ -146,10 +163,16 @@ _RULES: tuple[Rule, ...] = (
     _rule("container.timezone", r"^Setting instance timezone", clock=Clock.OUTER),
     _rule("host.run_in_instance", r"^Running in instance: ", clock=Clock.OUTER),
     _rule(
-        "host.pause", r"^Emitter: Pausing control of the terminal", clock=Clock.OUTER
+        "host.pause",
+        r"^Emitter: Pausing control of the terminal",
+        clock=Clock.OUTER,
+        library="craft-cli",
     ),
     _rule(
-        "host.resume", r"^Emitter: Resuming control of the terminal", clock=Clock.OUTER
+        "host.resume",
+        r"^Emitter: Resuming control of the terminal",
+        clock=Clock.OUTER,
+        library="craft-cli",
     ),
     _rule(
         "host.logs_retrieved",
@@ -158,7 +181,7 @@ _RULES: tuple[Rule, ...] = (
     ),
     _rule("container.stop", r"^Executing on host: lxc .* stop ", clock=Clock.OUTER),
     _rule("lifecycle.init", r"^Initializing parts lifecycle"),
-    _rule("env.build_packages", r"^Installing build-packages"),
+    _rule("env.build_packages", r"^Installing build-packages", library="craft-parts"),
     _rule("env.apt_update", r"^Executing: \['apt-get', 'update'\]"),
     _rule("env.apt_install", r"^Installing packages: "),
     _rule(
@@ -180,11 +203,13 @@ _RULES: tuple[Rule, ...] = (
         r"^execute action (?P<part>[^:]+):Action\(part_name='[^']+', "
         r"step=Step\.(?P<step>[A-Z]+), action_type=ActionType\.(?P<action>[A-Z]+)",
         extract=_step,
+        library="craft-parts",
     ),
     _rule(
         "step.start",
         r"^(?P<verb>Pulling|Overlaying|Building|Staging|Priming) (?P<part>\S+)$",
         extract=_step,
+        library="craft-parts",
     ),
     _rule("download.stage_packages_start", r"^Fetching stage-packages"),
     _rule("download.stage_package", r"^Downloading package: (?P<name>\S+)"),

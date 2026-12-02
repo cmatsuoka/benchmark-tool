@@ -76,6 +76,7 @@ def extract_events(
                     step=fields.pop("step", None),
                     name=fields.pop("name", None),
                     attrs=fields.pop("attrs", fields),
+                    library=rule.library,
                 )
             )
             break
@@ -104,6 +105,7 @@ def extract_events(
                 step=previous.step,
                 name=previous.name,
                 attrs=previous.attrs,
+                library=previous.library,
             )
         else:
             merged.append(event)

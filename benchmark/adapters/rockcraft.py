@@ -6,7 +6,7 @@ import re
 from collections.abc import Collection, Sequence
 from typing import Any
 
-from benchmark.adapters.base import Extractor, Pair, Rule
+from benchmark.adapters.base import BaseAdapter, Extractor, Pair, Rule
 from benchmark.models import LogLine
 
 
@@ -23,10 +23,10 @@ def _fields(match: re.Match[str], _line: LogLine) -> dict[str, Any]:
 
 
 def _rule(kind: str, pattern: str, *, extract: Extractor | None = _fields) -> Rule:
-    return Rule(kind, re.compile(pattern), extract=extract)
+    return Rule(kind, re.compile(pattern), extract=extract, library="rockcraft")
 
 
-class RockcraftAdapter:
+class RockcraftAdapter(BaseAdapter):
     name = "rockcraft"
 
     def detect(self, lines: Sequence[LogLine]) -> bool:
