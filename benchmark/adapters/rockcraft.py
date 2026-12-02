@@ -1,0 +1,1 @@
+"""Rockcraft log adapter."""

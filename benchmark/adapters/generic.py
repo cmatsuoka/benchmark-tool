@@ -1,0 +1,1 @@
+"""Generic craft log adapter."""

@@ -1,0 +1,1 @@
+"""Optional SVG chart renderer."""
