@@ -214,6 +214,12 @@ GENERIC_RULE_CASES = [
         False,
         _case("app.failed", attrs={"message": "Error: boom"}),
     ),
+    (
+        45,
+        "timing: event=step.end part=p step=pull elapsed=1.0",
+        False,
+        _case("timing", part="p", step="pull", attrs={"elapsed": 1.0}),
+    ),
 ]
 
 
@@ -621,3 +627,17 @@ def test_unknown_tool_falls_back_to_generic_with_warning() -> None:
     assert [
         (event.part, event.step) for event in events if event.kind == "step.start"
     ] == [("my-part", "pull"), ("my-part", "build")]
+
+
+def test_timing_rule_overrides_kind_and_ignores_lines_without_event() -> None:
+    lines = [
+        _line(1, "timing: event=step.end part=p step=pull elapsed=1.5"),
+        _line(2, "timing: elapsed=3"),
+    ]
+    diagnostics = Diagnostics()
+
+    events = extract_events(lines, [GenericAdapter()], diagnostics)
+
+    assert [(e.kind, e.part, e.step, dict(e.attrs)) for e in events] == [
+        ("step.end", "p", "pull", {"elapsed": 1.5})
+    ]

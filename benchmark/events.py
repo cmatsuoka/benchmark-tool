@@ -68,7 +68,7 @@ def extract_events(
                 break
             events.append(
                 Event(
-                    kind=rule.kind,
+                    kind=fields.pop("kind", rule.kind),
                     time=line.time,
                     clock=line.clock,
                     lines=(line.number,),

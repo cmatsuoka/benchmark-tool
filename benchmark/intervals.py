@@ -17,6 +17,7 @@ from benchmark.models import (
     Event,
     Interval,
     LogLine,
+    MissingMarker,
 )
 
 _CLOCK_WARNING = (
@@ -165,9 +166,9 @@ def build_outer_intervals(
                 )
             ]
         if diagnostics is not None:
-            warning = "Managed build log was not retrieved."
-            if warning not in diagnostics.warnings:
-                diagnostics.warnings.append(warning)
+            _warn(diagnostics, "Managed build log was not retrieved.")
+            if "managed-log-missing" not in diagnostics.codes:
+                diagnostics.codes.append("managed-log-missing")
     if not outer_lines:
         return []
 
@@ -334,6 +335,14 @@ def _lines_for_clock(lines: Sequence[LogLine], clock: Clock) -> list[LogLine]:
     return [line for line in lines if line.clock == clock]
 
 
+def _end_kind(kind: str) -> str:
+    """Name the explicit end event for a start event kind."""
+    for suffix in (".start", "_start"):
+        if kind.endswith(suffix):
+            return f"{kind[: -len(suffix)]}.end"
+    return f"{kind}.end"
+
+
 def _event_key(event: Event) -> tuple[datetime, int]:
     return event.time, event.lines[0]
 
@@ -369,6 +378,25 @@ class _EventIndex:
             )
             result.extend(kind_events[left:right])
         return sorted(result, key=_event_key)
+
+    def matching_end(
+        self, start: Event, before: datetime | None = None
+    ) -> Event | None:
+        """Find a ``*.end`` event with the same part, step and name."""
+        kind = _end_kind(start.kind)
+        kind_events = self.by_kind.get(kind, [])
+        kind_keys = self.keys.get(kind, [])
+        index = bisect_right(kind_keys, (start.time, -1))
+        for event in kind_events[index:]:
+            if before is not None and event.time > before:
+                return None
+            if (event.part, event.step, event.name) == (
+                start.part,
+                start.step,
+                start.name,
+            ):
+                return event
+        return None
 
     def after(
         self,
@@ -456,6 +484,23 @@ def _containing_parent(
     return min(candidates, key=lambda item: (item[0], item[1], item[2]))[3]
 
 
+def _resolve_end(
+    index: _EventIndex,
+    start: Event,
+    end_event: Event | None,
+    fallback_time: datetime,
+    fallback_lines: tuple[int, ...],
+    default: Confidence = Confidence.INFERRED,
+) -> tuple[datetime, tuple[int, ...], Confidence]:
+    """Prefer a matching ``*.end`` event, else the next boundary or fallback."""
+    time = end_event.time if end_event else fallback_time
+    lines = end_event.lines if end_event else fallback_lines
+    explicit = index.matching_end(start, before=time)
+    if explicit is not None:
+        return explicit.time, explicit.lines, Confidence.EXPLICIT
+    return time, lines, default
+
+
 def build_build_intervals(
     events: Sequence[Event],
     lines: Sequence[LogLine],
@@ -484,6 +529,14 @@ def build_build_intervals(
     )
     event_index = _EventIndex(build_events)
     app_starts = event_index.by_kind.get("app.start", [])
+    if diagnostics is not None and (
+        len(app_starts) > 1
+        or any(
+            isinstance(count := event.attrs.get("count"), int) and count > 1
+            for event in event_index.by_kind.get("app.build_plan", [])
+        )
+    ):
+        _warn(diagnostics, "Several builds found; only the last one is analyzed.")
     if app_starts:
         after_start = app_starts[-1].time
         m0_line = next(
@@ -494,10 +547,28 @@ def build_build_intervals(
         m0_line = build_lines[0]
     m0 = m0_line.time
 
+    # A failure ends the build; later events belong to cleanup, not the build.
+    failure = next(
+        iter(event_index.between({"app.failed"}, start=m0)),
+        None,
+    )
+    if failure is not None:
+        event_index = _EventIndex(
+            [
+                event
+                for event in build_events
+                if _event_key(event) <= _event_key(failure)
+            ]
+        )
+
     # The build end is the last adapter-declared completion event, not any
     # finalize.* pair end.
     finalize_ends = event_index.between(set(completion_kinds), start=m0)
-    if finalize_ends:
+    if failure is not None:
+        m_n = failure.time
+        m_n_lines = failure.lines
+        m_n_explicit = False
+    elif finalize_ends:
         m_n_event = max(finalize_ends, key=_event_key)
         m_n = m_n_event.time
         m_n_lines = m_n_event.lines
@@ -629,21 +700,28 @@ def build_build_intervals(
     if build_snaps is not None:
         snaps_end = event_index.after({"step.start"}, build_snaps.time)
         if snaps_end is not None:
+            end, end_lines, end_conf = _resolve_end(
+                event_index, build_snaps, snaps_end, snaps_end.time, snaps_end.lines
+            )
             _add_build_interval(
                 intervals,
                 "env.build_snaps",
                 "build snaps",
                 build_clock,
                 build_snaps.time,
-                snaps_end.time,
+                end,
                 Confidence.EXPLICIT,
-                Confidence.INFERRED,
+                end_conf,
                 build_snaps.lines,
-                snaps_end.lines,
+                end_lines,
                 parent_id=managed.id,
             )
 
     step_starts = event_index.between({"step.start"}, start=m0)
+    if not step_starts and diagnostics is not None:
+        _warn(diagnostics, "No lifecycle step markers found.")
+        if "no-step-markers" not in diagnostics.codes:
+            diagnostics.codes.append("no-step-markers")
     last_step_start = step_starts[-1].time if step_starts else None
     finalize_start_kinds = {
         "finalize.metadata",
@@ -674,6 +752,11 @@ def build_build_intervals(
             end = m_n
             end_lines = m_n_lines
         name = f"{start_event.step} ({start_event.part})"
+        end_event = event_index.matching_end(start_event, before=end)
+        end_confidence = Confidence.INFERRED
+        if end_event is not None:
+            end, end_lines = end_event.time, end_event.lines
+            end_confidence = Confidence.EXPLICIT
         interval = _add_build_interval(
             intervals,
             "part.step",
@@ -682,7 +765,7 @@ def build_build_intervals(
             start_event.time,
             end,
             Confidence.EXPLICIT,
-            Confidence.INFERRED,
+            end_confidence,
             start_event.lines,
             end_lines,
             parent_id=managed.id,
@@ -724,17 +807,20 @@ def build_build_intervals(
             end_event = event_index.after(
                 download_end_kinds, start_event.time, before=pull_end
             )
+            end, end_lines, end_conf = _resolve_end(
+                event_index, start_event, end_event, pull_end, pull.lines[-1:]
+            )
             _add_build_interval(
                 intervals,
                 "download.stage_packages",
                 "stage packages",
                 build_clock,
                 start_event.time,
-                end_event.time if end_event else pull_end,
+                end,
                 Confidence.EXPLICIT,
-                Confidence.INFERRED,
+                end_conf,
                 start_event.lines,
-                end_event.lines if end_event else pull.lines[-1:],
+                end_lines,
                 parent_id=pull.id,
             )
         for start_event in (
@@ -743,17 +829,20 @@ def build_build_intervals(
             end_event = event_index.after(
                 download_end_kinds, start_event.time, before=pull_end
             )
+            end, end_lines, end_conf = _resolve_end(
+                event_index, start_event, end_event, pull_end, pull.lines[-1:]
+            )
             _add_build_interval(
                 intervals,
                 "download.stage_snap",
                 start_event.name or "stage snap",
                 build_clock,
                 start_event.time,
-                end_event.time if end_event else pull_end,
+                end,
                 Confidence.EXPLICIT,
-                Confidence.INFERRED,
+                end_conf,
                 start_event.lines,
-                end_event.lines if end_event else pull.lines[-1:],
+                end_lines,
                 parent_id=pull.id,
             )
         for start_event in (
@@ -762,17 +851,25 @@ def build_build_intervals(
             end_event = event_index.after(
                 {"ctl.done"}, start_event.time, before=pull_end
             )
+            end, end_lines, end_conf = _resolve_end(
+                event_index,
+                start_event,
+                end_event,
+                pull_end,
+                pull.lines[-1:],
+                Confidence.EXPLICIT if end_event else Confidence.INFERRED,
+            )
             _add_build_interval(
                 intervals,
                 "download.source",
                 start_event.name or "source",
                 build_clock,
                 start_event.time,
-                end_event.time if end_event else pull_end,
+                end,
                 Confidence.EXPLICIT,
-                Confidence.EXPLICIT if end_event else Confidence.INFERRED,
+                end_conf,
                 start_event.lines,
-                end_event.lines if end_event else pull.lines[-1:],
+                end_lines,
                 parent_id=pull.id,
             )
 
@@ -802,17 +899,20 @@ def build_build_intervals(
                 start_event.time,
                 before=m_n,
             )
+            end, end_lines, end_conf = _resolve_end(
+                event_index, start_event, end_event, m_n, m_n_lines
+            )
             _add_build_interval(
                 intervals,
                 "finalize.metadata",
                 "metadata",
                 build_clock,
                 start_event.time,
-                end_event.time if end_event else m_n,
+                end,
                 Confidence.EXPLICIT,
-                Confidence.INFERRED,
+                end_conf,
                 start_event.lines,
-                end_event.lines if end_event else m_n_lines,
+                end_lines,
                 parent_id=finalize_interval.id,
             )
         for start_event in event_index.between(
@@ -823,17 +923,20 @@ def build_build_intervals(
             end_event = event_index.after(
                 {"finalize.pack"}, start_event.time, before=m_n
             )
+            end, end_lines, end_conf = _resolve_end(
+                event_index, start_event, end_event, m_n, m_n_lines
+            )
             _add_build_interval(
                 intervals,
                 "finalize.linters",
                 "linters",
                 build_clock,
                 start_event.time,
-                end_event.time if end_event else m_n,
+                end,
                 Confidence.EXPLICIT,
-                Confidence.INFERRED,
+                end_conf,
                 start_event.lines,
-                end_event.lines if end_event else m_n_lines,
+                end_lines,
                 parent_id=finalize_interval.id,
             )
 
@@ -936,6 +1039,11 @@ def build_build_intervals(
     return intervals
 
 
+def _warn(diagnostics: Diagnostics, message: str) -> None:
+    if message not in diagnostics.warnings:
+        diagnostics.warnings.append(message)
+
+
 def _warn_clock(diagnostics: Diagnostics | None) -> None:
     if diagnostics is not None and _CLOCK_WARNING not in diagnostics.warnings:
         diagnostics.warnings.append(_CLOCK_WARNING)
@@ -947,8 +1055,8 @@ def build_intervals(
     diagnostics: Diagnostics | None = None,
     *,
     adapters: Sequence[Adapter] | None = None,
-) -> list[Interval]:
-    """Build and link both the outer and managed-build interval trees."""
+) -> tuple[list[Interval], list[MissingMarker]]:
+    """Build both interval trees and record the markers that were missing."""
     if adapters is None:
         from benchmark.events import select_adapters
 
@@ -961,7 +1069,34 @@ def build_intervals(
         build_build_intervals(events, lines, intervals, pairs, diagnostics, completion)
     )
     link_intervals(intervals)
-    return intervals
+    return intervals, _missing_markers(intervals)
+
+
+def _missing_marker_kind(interval: Interval) -> str | None:
+    """Name the end marker an inferred interval would need, if one is knowable."""
+    if interval.end_confidence is not Confidence.INFERRED:
+        return None
+    if interval.category == "part.step":
+        return "step.end"
+    if interval.category == "managed":
+        return "app.end"
+    return f"{interval.category}.end"
+
+
+def _missing_markers(intervals: Sequence[Interval]) -> list[MissingMarker]:
+    markers: list[MissingMarker] = []
+    for interval in intervals:
+        kind = _missing_marker_kind(interval)
+        if kind is not None:
+            markers.append(
+                MissingMarker(
+                    kind,
+                    interval.category,
+                    interval.id,
+                    interval.duration_seconds or 0.0,
+                )
+            )
+    return markers
 
 
 _SIZE_PATTERN = re.compile(

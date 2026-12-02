@@ -10,7 +10,21 @@ from pathlib import Path
 from benchmark.models import Clock, Diagnostics, LogLine
 from benchmark.redact import redact
 
-TS = r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})"
+TS = r"(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:[.,]\d{1,6})?)"
+NO_FRACTION_WARNING = (
+    "Some timestamps have no milliseconds; durations are less precise."
+)
+
+
+def _parse_timestamp(value: str) -> datetime:
+    value = value.replace("T", " ").replace(",", ".")
+    if "." in value:
+        head, fraction = value.split(".")
+        return datetime.strptime(f"{head}.{fraction.ljust(6, '0')}", _FORMAT)
+    return datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+
+
+_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 LINE_RE = re.compile(rf"^{TS} (?P<rest>.*)$")
 NESTED_RE = re.compile(rf"^:: {TS} (?P<rest>.*)$")
 
@@ -38,9 +52,10 @@ def parse_line(number: int, raw: str) -> LogLine | None:
         is_subprocess_output = True
         rest = ""
 
-    timestamps = tuple(
-        datetime.strptime(value, "%Y-%m-%d %H:%M:%S.%f") for value in timestamp_strings
-    )
+    try:
+        timestamps = tuple(_parse_timestamp(value) for value in timestamp_strings)
+    except ValueError:
+        return None
     clock = Clock.OUTER if len(timestamps) == 1 else Clock.MANAGED
     return LogLine(
         number=number,
@@ -52,6 +67,11 @@ def parse_line(number: int, raw: str) -> LogLine | None:
         is_subprocess_output=is_subprocess_output,
         continuation_of=None,
     )
+
+
+def _lacks_fraction(raw: str) -> bool:
+    match = LINE_RE.match(raw)
+    return match is not None and not re.search(r"[.,]", match.group(1))
 
 
 def _has_odd_quotes(message: str) -> bool:
@@ -108,6 +128,12 @@ def read_log(
                 hostname=hostname,
             )
             line = parse_line(number, raw)
+            if (
+                line is not None
+                and NO_FRACTION_WARNING not in diagnostics.warnings
+                and _lacks_fraction(raw)
+            ):
+                diagnostics.warnings.append(NO_FRACTION_WARNING)
             if line is None:
                 diagnostics.untimestamped_lines += 1
                 if lines:

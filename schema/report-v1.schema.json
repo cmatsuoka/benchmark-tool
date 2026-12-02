@@ -1,1 +1,223 @@
-{}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/benchmark/report-v1.schema.json",
+  "title": "Craft build benchmark report, version 1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "parser_version",
+    "input",
+    "run",
+    "status",
+    "summary",
+    "coverage",
+    "intervals",
+    "downloads",
+    "findings",
+    "missing_markers",
+    "log_suggestions",
+    "diagnostics"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "nullableString": {"type": ["string", "null"]},
+    "nullableNumber": {"type": ["number", "null"]},
+    "lines": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "numberMap": {"type": "object", "additionalProperties": {"type": "number"}},
+    "confidence": {"enum": ["explicit", "inferred", "lower_bound", "unknown"]},
+    "timestamp": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}$"}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "parser_version": {"type": "string"},
+    "input": {
+      "type": "object",
+      "required": ["path", "sha256", "line_count"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "line_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["tool", "version", "command", "provider", "target", "base", "code_path"],
+      "additionalProperties": false,
+      "properties": {
+        "tool": {"$ref": "#/$defs/nullableString"},
+        "version": {"$ref": "#/$defs/nullableString"},
+        "command": {"$ref": "#/$defs/nullableString"},
+        "provider": {"$ref": "#/$defs/nullableString"},
+        "target": {"$ref": "#/$defs/nullableString"},
+        "base": {"$ref": "#/$defs/nullableString"},
+        "code_path": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "status": {"enum": ["success", "failed", "incomplete", "unknown"]},
+    "summary": {
+      "type": "object",
+      "required": [
+        "outer_seconds",
+        "outer_is_lower_bound",
+        "managed_seconds",
+        "container_create_seconds",
+        "container_setup_seconds",
+        "host_wait_seconds",
+        "teardown_seconds",
+        "finalize_seconds",
+        "downloaded_bytes"
+      ],
+      "properties": {
+        "outer_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "outer_is_lower_bound": {"type": "boolean"},
+        "managed_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "container_create_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "container_setup_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "host_wait_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "teardown_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "finalize_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "downloaded_bytes": {"$ref": "#/$defs/nullableNumber"},
+        "apt_downloaded_bytes": {"type": "number"},
+        "steps": {"$ref": "#/$defs/numberMap"},
+        "environment_seconds": {"$ref": "#/$defs/numberMap"},
+        "artifact_downloaded_bytes": {"$ref": "#/$defs/numberMap"},
+        "aggregate_downloaded_bytes": {"$ref": "#/$defs/numberMap"}
+      },
+      "additionalProperties": {"type": ["number", "boolean", "null"]}
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "explicit_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "inferred_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "unattributed_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "build_seconds": {"$ref": "#/$defs/nullableNumber"},
+        "explicit_ratio": {"$ref": "#/$defs/nullableNumber"}
+      },
+      "additionalProperties": {"type": ["number", "null"]}
+    },
+    "intervals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id", "name", "category", "clock", "start", "end", "duration_seconds",
+          "exclusive_seconds", "start_confidence", "end_confidence", "lines",
+          "parent_id", "children", "part", "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "category": {"type": "string"},
+          "clock": {"enum": ["outer", "managed"]},
+          "start": {"$ref": "#/$defs/timestamp"},
+          "end": {"anyOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
+          "duration_seconds": {"anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+          "exclusive_seconds": {"anyOf": [{"type": "number", "minimum": 0}, {"type": "null"}]},
+          "start_confidence": {"$ref": "#/$defs/confidence"},
+          "end_confidence": {"$ref": "#/$defs/confidence"},
+          "lines": {"$ref": "#/$defs/lines"},
+          "parent_id": {"$ref": "#/$defs/nullableString"},
+          "children": {"type": "array", "items": {"type": "string"}},
+          "part": {"$ref": "#/$defs/nullableString"},
+          "step": {"$ref": "#/$defs/nullableString"}
+        }
+      }
+    },
+    "downloads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "is_total", "name", "time", "size_bytes", "duration_seconds", "lines"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"type": "string"},
+          "is_total": {"type": "boolean"},
+          "name": {"type": "string"},
+          "time": {"$ref": "#/$defs/timestamp"},
+          "size_bytes": {"type": ["integer", "null"]},
+          "duration_seconds": {"$ref": "#/$defs/nullableNumber"},
+          "lines": {"$ref": "#/$defs/lines"}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "severity", "detail", "interval_ids", "lines"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "severity": {"enum": ["info", "candidate"]},
+          "detail": {"type": "string"},
+          "interval_ids": {"type": "array", "items": {"type": "string"}},
+          "lines": {"$ref": "#/$defs/lines"}
+        }
+      }
+    },
+    "missing_markers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "needed_for", "interval_id", "seconds_affected"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"type": "string"},
+          "needed_for": {"type": "string"},
+          "interval_id": {"$ref": "#/$defs/nullableString"},
+          "seconds_affected": {"type": "number"}
+        }
+      }
+    },
+    "log_suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "library", "example", "reason", "seconds_affected", "interval_ids"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "library": {"type": "string"},
+          "example": {"type": "string"},
+          "reason": {"type": "string"},
+          "seconds_affected": {"type": "number"},
+          "interval_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "required": [
+        "total_lines", "unmatched_lines", "merged_continuation_lines",
+        "untimestamped_lines", "top_unmatched", "warnings", "codes", "adapters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "total_lines": {"type": "integer", "minimum": 0},
+        "unmatched_lines": {"type": "integer", "minimum": 0},
+        "merged_continuation_lines": {"type": "integer", "minimum": 0},
+        "untimestamped_lines": {"type": "integer", "minimum": 0},
+        "top_unmatched": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["message", "count"],
+            "additionalProperties": false,
+            "properties": {
+              "message": {"type": "string"},
+              "count": {"type": "integer", "minimum": 1}
+            }
+          }
+        },
+        "warnings": {"type": "array", "items": {"type": "string"}},
+        "codes": {"type": "array", "items": {"type": "string"}},
+        "adapters": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

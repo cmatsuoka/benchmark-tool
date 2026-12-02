@@ -1,0 +1,1239 @@
+{
+  "coverage": {
+    "build_seconds": 40.031,
+    "explicit_ratio": 0.106,
+    "explicit_seconds": 4.251,
+    "inferred_seconds": 33.695,
+    "unattributed_seconds": 2.082
+  },
+  "diagnostics": {
+    "adapters": [
+      "snapcraft",
+      "generic"
+    ],
+    "codes": [],
+    "merged_continuation_lines": 4,
+    "top_unmatched": [
+      {
+        "count": 27,
+        "message": "executing: LD_LIBRARY_PATH=/root/prime/lib:/root/prime/usr/l"
+      },
+      {
+        "count": 27,
+        "message": "_ldd_resolve: 'libc.so.#' '/snap/core##/current/lib/x##_##-l"
+      },
+      {
+        "count": 27,
+        "message": "libc.so.# with original path /snap/core##/current/lib/x##_##"
+      },
+      {
+        "count": 27,
+        "message": "dynamic linker name is: 'ld-linux-x##-##.so.#'"
+      },
+      {
+        "count": 19,
+        "message": "Executing in container: lxc --project snapcraft exec local:s"
+      },
+      {
+        "count": 17,
+        "message": "_ldd_resolve: 'libm.so.#' '/snap/core##/current/lib/x##_##-l"
+      },
+      {
+        "count": 17,
+        "message": "libm.so.# with original path /snap/core##/current/lib/x##_##"
+      },
+      {
+        "count": 16,
+        "message": "Extracting ELF attributes: '/root/prime/usr/lib/x##_##-linux"
+      },
+      {
+        "count": 13,
+        "message": "Extracting ELF attributes: '/snap/core##/current/lib/x##_##-"
+      },
+      {
+        "count": 8,
+        "message": "_ldd_resolve: 'libogg.so.#' '/root/prime/usr/lib/x##_##-linu"
+      },
+      {
+        "count": 8,
+        "message": "libogg.so.# with original path /root/prime/usr/lib/x##_##-li"
+      },
+      {
+        "count": 7,
+        "message": "_ldd_resolve: 'libbsd.so.#' '/snap/core##/current/lib/x##_##"
+      },
+      {
+        "count": 7,
+        "message": "_ldd_resolve: 'libmd.so.#' '/snap/core##/current/lib/x##_##-"
+      },
+      {
+        "count": 7,
+        "message": "libbsd.so.# with original path /snap/core##/current/lib/x##_"
+      },
+      {
+        "count": 7,
+        "message": "libmd.so.# with original path /snap/core##/current/lib/x##_#"
+      },
+      {
+        "count": 6,
+        "message": "Getting value for 'version'."
+      },
+      {
+        "count": 6,
+        "message": "Got '#.##.#' (updated=False) for 'version'."
+      },
+      {
+        "count": 6,
+        "message": "Getting value for 'grade'."
+      },
+      {
+        "count": 6,
+        "message": "Got 'stable' (updated=False) for 'grade'."
+      },
+      {
+        "count": 6,
+        "message": "Executing on host: lxc --project snapcraft file pull local:s"
+      }
+    ],
+    "total_lines": 1879,
+    "unmatched_lines": 778,
+    "untimestamped_lines": 0,
+    "warnings": []
+  },
+  "downloads": [
+    {
+      "duration_seconds": null,
+      "is_total": true,
+      "kind": "download.apt_total",
+      "lines": [
+        186
+      ],
+      "name": "download.apt_total",
+      "size_bytes": 27400000,
+      "time": "2026-12-02T09:17:12.460"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": true,
+      "kind": "download.apt_total",
+      "lines": [
+        276
+      ],
+      "name": "download.apt_total",
+      "size_bytes": 11100000,
+      "time": "2026-12-02T09:17:14.918"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        560
+      ],
+      "name": "libpulse0",
+      "size_bytes": 298000,
+      "time": "2026-12-02T09:17:29.221"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        562
+      ],
+      "name": "libx11-xcb1",
+      "size_bytes": 7792,
+      "time": "2026-12-02T09:17:29.380"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        564
+      ],
+      "name": "libxau6",
+      "size_bytes": 7634,
+      "time": "2026-12-02T09:17:29.426"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        566
+      ],
+      "name": "libxcb1",
+      "size_bytes": 49000,
+      "time": "2026-12-02T09:17:29.471"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        568
+      ],
+      "name": "libflac8",
+      "size_bytes": 111000,
+      "time": "2026-12-02T09:17:29.517"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        570
+      ],
+      "name": "libasound2",
+      "size_bytes": 390000,
+      "time": "2026-12-02T09:17:29.573"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        572
+      ],
+      "name": "libx11-data",
+      "size_bytes": 120000,
+      "time": "2026-12-02T09:17:29.654"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        574
+      ],
+      "name": "libopus0",
+      "size_bytes": 203000,
+      "time": "2026-12-02T09:17:29.712"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        576
+      ],
+      "name": "libvorbisenc2",
+      "size_bytes": 82600,
+      "time": "2026-12-02T09:17:29.777"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        578
+      ],
+      "name": "libasyncns0",
+      "size_bytes": 12800,
+      "time": "2026-12-02T09:17:29.829"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        580
+      ],
+      "name": "libsndfile1",
+      "size_bytes": 196000,
+      "time": "2026-12-02T09:17:29.876"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        582
+      ],
+      "name": "libasound2-data",
+      "size_bytes": 19300,
+      "time": "2026-12-02T09:17:29.941"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        584
+      ],
+      "name": "libogg0",
+      "size_bytes": 22900,
+      "time": "2026-12-02T09:17:29.985"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        586
+      ],
+      "name": "libvorbis0a",
+      "size_bytes": 99200,
+      "time": "2026-12-02T09:17:30.030"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        588
+      ],
+      "name": "libx11-6",
+      "size_bytes": 668000,
+      "time": "2026-12-02T09:17:30.081"
+    },
+    {
+      "duration_seconds": null,
+      "is_total": false,
+      "kind": "download.stage_package",
+      "lines": [
+        590
+      ],
+      "name": "libxdmcp6",
+      "size_bytes": 10900,
+      "time": "2026-12-02T09:17:30.164"
+    },
+    {
+      "duration_seconds": 5.534,
+      "is_total": false,
+      "kind": "download.stage_snap",
+      "lines": [
+        608
+      ],
+      "name": "hello",
+      "size_bytes": null,
+      "time": "2026-12-02T09:17:30.214"
+    },
+    {
+      "duration_seconds": 4.346,
+      "is_total": false,
+      "kind": "download.stage_snap",
+      "lines": [
+        610
+      ],
+      "name": "word-salad",
+      "size_bytes": null,
+      "time": "2026-12-02T09:17:35.748"
+    },
+    {
+      "duration_seconds": 0.351,
+      "is_total": false,
+      "kind": "download.source",
+      "lines": [
+        615
+      ],
+      "name": "mpg123-1.33.7.tar.bz2",
+      "size_bytes": null,
+      "time": "2026-12-02T09:17:42.139"
+    }
+  ],
+  "findings": [
+    {
+      "detail": "environment 17.996 s + container 16.670 s = 34.666 s; lifecycle steps 21.284 s.",
+      "id": "setup-dominates",
+      "interval_ids": [
+        "container.create:-:-:container create:40",
+        "container.setup:-:-:container setup:64",
+        "env.build_packages:-:-:build packages:164",
+        "env.build_snaps:-:-:build snaps:531",
+        "part.step:mpg123:pull:pull (mpg123):547",
+        "part.step:mpg123:build:build (mpg123):617",
+        "part.step:mpg123:stage:stage (mpg123):1325",
+        "part.step:mpg123:prime:prime (mpg123):1333"
+      ],
+      "lines": [
+        40,
+        64,
+        164,
+        531,
+        547,
+        617,
+        1325,
+        1333
+      ],
+      "severity": "candidate",
+      "title": "Setup takes longer than the lifecycle"
+    },
+    {
+      "detail": "hello 5.534 s of pull (mpg123) 14.251 s.",
+      "id": "slow-download",
+      "interval_ids": [
+        "download.stage_snap:-:-:hello:608",
+        "part.step:mpg123:pull:pull (mpg123):547"
+      ],
+      "lines": [
+        547,
+        608
+      ],
+      "severity": "candidate",
+      "title": "Download of hello takes 39% of pull"
+    },
+    {
+      "detail": "word-salad 4.346 s of pull (mpg123) 14.251 s.",
+      "id": "slow-download",
+      "interval_ids": [
+        "download.stage_snap:-:-:word-salad:610",
+        "part.step:mpg123:pull:pull (mpg123):547"
+      ],
+      "lines": [
+        547,
+        610
+      ],
+      "severity": "candidate",
+      "title": "Download of word-salad takes 30% of pull"
+    }
+  ],
+  "input": {
+    "line_count": 1879,
+    "path": "snapcraft-lxd-core22.log",
+    "sha256": "d04d3adaf2bbf637192ab37082696fb2e446ab188d5df67b4954d99bda03cc39"
+  },
+  "intervals": [
+    {
+      "category": "run",
+      "children": [
+        "host.setup:-:-:host setup:1",
+        "provider.check:-:-:provider check:29",
+        "container.create:-:-:container create:40",
+        "container.setup:-:-:container setup:64",
+        "host.wait:-:-:host wait:115",
+        "host.log_retrieval:-:-:host log retrieval:116",
+        "container.teardown:-:-:container teardown:1875"
+      ],
+      "clock": "outer",
+      "duration_seconds": 63.15,
+      "end": "2026-12-02T09:17:54.817",
+      "end_confidence": "lower_bound",
+      "exclusive_seconds": 0.0,
+      "id": "run:-:-:run:1",
+      "lines": [
+        1,
+        1879
+      ],
+      "name": "run",
+      "parent_id": null,
+      "part": null,
+      "start": "2026-12-02T09:16:51.667",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "host.setup",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 0.019,
+      "end": "2026-12-02T09:16:51.686",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.019,
+      "id": "host.setup:-:-:host setup:1",
+      "lines": [
+        1,
+        29
+      ],
+      "name": "host setup",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:16:51.667",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "provider.check",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 0.192,
+      "end": "2026-12-02T09:16:51.878",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.192,
+      "id": "provider.check:-:-:provider check:29",
+      "lines": [
+        29,
+        40
+      ],
+      "name": "provider check",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:16:51.686",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "container.create",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 6.983,
+      "end": "2026-12-02T09:16:58.861",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 6.983,
+      "id": "container.create:-:-:container create:40",
+      "lines": [
+        40,
+        64
+      ],
+      "name": "container create",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:16:51.878",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "container.setup",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 9.687,
+      "end": "2026-12-02T09:17:08.548",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 9.687,
+      "id": "container.setup:-:-:container setup:64",
+      "lines": [
+        64,
+        115
+      ],
+      "name": "container setup",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:16:58.861",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "host.wait",
+      "children": [
+        "host.unattributed:-:-:managed startup:115",
+        "host.unattributed:-:-:managed exit:1874",
+        "managed:-:-:build:120"
+      ],
+      "clock": "outer",
+      "duration_seconds": 41.84,
+      "end": "2026-12-02T09:17:50.388",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.0,
+      "id": "host.wait:-:-:host wait:115",
+      "lines": [
+        115,
+        116
+      ],
+      "name": "host wait",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:17:08.548",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "host.unattributed",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 1.683,
+      "end": "2026-12-02T09:17:10.231",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 1.683,
+      "id": "host.unattributed:-:-:managed startup:115",
+      "lines": [
+        115,
+        120
+      ],
+      "name": "managed startup",
+      "parent_id": "host.wait:-:-:host wait:115",
+      "part": null,
+      "start": "2026-12-02T09:17:08.548",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "host.unattributed",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 0.126,
+      "end": "2026-12-02T09:17:50.388",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.126,
+      "id": "host.unattributed:-:-:managed exit:1874",
+      "lines": [
+        1874,
+        116
+      ],
+      "name": "managed exit",
+      "parent_id": "host.wait:-:-:host wait:115",
+      "part": null,
+      "start": "2026-12-02T09:17:50.262",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "host.log_retrieval",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 0.246,
+      "end": "2026-12-02T09:17:50.634",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.246,
+      "id": "host.log_retrieval:-:-:host log retrieval:116",
+      "lines": [
+        116,
+        1875
+      ],
+      "name": "host log retrieval",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:17:50.388",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "container.teardown",
+      "children": [],
+      "clock": "outer",
+      "duration_seconds": 4.183,
+      "end": "2026-12-02T09:17:54.817",
+      "end_confidence": "lower_bound",
+      "exclusive_seconds": 4.183,
+      "id": "container.teardown:-:-:container teardown:1875",
+      "lines": [
+        1875,
+        1879
+      ],
+      "name": "container teardown",
+      "parent_id": "run:-:-:run:1",
+      "part": null,
+      "start": "2026-12-02T09:17:50.634",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "managed",
+      "children": [
+        "managed.setup:-:-:application setup:120",
+        "env.build_packages:-:-:build packages:164",
+        "env.build_snaps:-:-:build snaps:531",
+        "part.step:mpg123:pull:pull (mpg123):547",
+        "part.step:mpg123:build:build (mpg123):617",
+        "part.step:mpg123:stage:stage (mpg123):1325",
+        "part.step:mpg123:prime:prime (mpg123):1333",
+        "finalize:-:-:finalize:1336"
+      ],
+      "clock": "managed",
+      "duration_seconds": 40.031,
+      "end": "2026-12-02T09:17:50.262",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.0,
+      "id": "managed:-:-:build:120",
+      "lines": [
+        120,
+        1874
+      ],
+      "name": "build",
+      "parent_id": "host.wait:-:-:host wait:115",
+      "part": null,
+      "start": "2026-12-02T09:17:10.231",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "managed.setup",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.048,
+      "end": "2026-12-02T09:17:10.279",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.048,
+      "id": "managed.setup:-:-:application setup:120",
+      "lines": [
+        120,
+        164
+      ],
+      "name": "application setup",
+      "parent_id": "managed:-:-:build:120",
+      "part": null,
+      "start": "2026-12-02T09:17:10.231",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "env.build_packages",
+      "children": [
+        "env.apt_update:-:-:apt update:168",
+        "env.apt_install:-:-:apt install:188"
+      ],
+      "clock": "managed",
+      "duration_seconds": 6.527,
+      "end": "2026-12-02T09:17:16.806",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.003,
+      "id": "env.build_packages:-:-:build packages:164",
+      "lines": [
+        164,
+        531
+      ],
+      "name": "build packages",
+      "parent_id": "managed:-:-:build:120",
+      "part": null,
+      "start": "2026-12-02T09:17:10.279",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "env.apt_update",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 3.56,
+      "end": "2026-12-02T09:17:13.842",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 3.56,
+      "id": "env.apt_update:-:-:apt update:168",
+      "lines": [
+        168,
+        188
+      ],
+      "name": "apt update",
+      "parent_id": "env.build_packages:-:-:build packages:164",
+      "part": null,
+      "start": "2026-12-02T09:17:10.282",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "env.apt_install",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 2.964,
+      "end": "2026-12-02T09:17:16.806",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 2.964,
+      "id": "env.apt_install:-:-:apt install:188",
+      "lines": [
+        188,
+        531
+      ],
+      "name": "apt install",
+      "parent_id": "env.build_packages:-:-:build packages:164",
+      "part": null,
+      "start": "2026-12-02T09:17:13.842",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "env.build_snaps",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 11.469,
+      "end": "2026-12-02T09:17:28.275",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 11.469,
+      "id": "env.build_snaps:-:-:build snaps:531",
+      "lines": [
+        531,
+        547,
+        548
+      ],
+      "name": "build snaps",
+      "parent_id": "managed:-:-:build:120",
+      "part": null,
+      "start": "2026-12-02T09:17:16.806",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "part.step",
+      "children": [
+        "unattributed:-:-:unattributed:547",
+        "download.stage_packages:-:-:stage packages:549",
+        "download.stage_snap:-:-:hello:608",
+        "download.stage_snap:-:-:word-salad:610",
+        "download.source:-:-:mpg123-1.33.7.tar.bz2:615"
+      ],
+      "clock": "managed",
+      "duration_seconds": 14.251,
+      "end": "2026-12-02T09:17:42.526",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 2.082,
+      "id": "part.step:mpg123:pull:pull (mpg123):547",
+      "lines": [
+        547,
+        548,
+        617,
+        618
+      ],
+      "name": "pull (mpg123)",
+      "parent_id": "managed:-:-:build:120",
+      "part": "mpg123",
+      "start": "2026-12-02T09:17:28.275",
+      "start_confidence": "explicit",
+      "step": "pull"
+    },
+    {
+      "category": "unattributed",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 2.082,
+      "end": "2026-12-02T09:17:30.357",
+      "end_confidence": "unknown",
+      "exclusive_seconds": null,
+      "id": "unattributed:-:-:unattributed:547",
+      "lines": [
+        547
+      ],
+      "name": "unattributed",
+      "parent_id": "part.step:mpg123:pull:pull (mpg123):547",
+      "part": null,
+      "start": "2026-12-02T09:17:28.275",
+      "start_confidence": "unknown",
+      "step": null
+    },
+    {
+      "category": "download.stage_packages",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 1.938,
+      "end": "2026-12-02T09:17:30.214",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 1.938,
+      "id": "download.stage_packages:-:-:stage packages:549",
+      "lines": [
+        549,
+        608
+      ],
+      "name": "stage packages",
+      "parent_id": "part.step:mpg123:pull:pull (mpg123):547",
+      "part": null,
+      "start": "2026-12-02T09:17:28.276",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "download.stage_snap",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 5.534,
+      "end": "2026-12-02T09:17:35.748",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 5.534,
+      "id": "download.stage_snap:-:-:hello:608",
+      "lines": [
+        608,
+        610
+      ],
+      "name": "hello",
+      "parent_id": "part.step:mpg123:pull:pull (mpg123):547",
+      "part": null,
+      "start": "2026-12-02T09:17:30.214",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "download.stage_snap",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 4.346,
+      "end": "2026-12-02T09:17:40.094",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 4.346,
+      "id": "download.stage_snap:-:-:word-salad:610",
+      "lines": [
+        610,
+        612
+      ],
+      "name": "word-salad",
+      "parent_id": "part.step:mpg123:pull:pull (mpg123):547",
+      "part": null,
+      "start": "2026-12-02T09:17:35.748",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "download.source",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.351,
+      "end": "2026-12-02T09:17:42.490",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.351,
+      "id": "download.source:-:-:mpg123-1.33.7.tar.bz2:615",
+      "lines": [
+        615,
+        616
+      ],
+      "name": "mpg123-1.33.7.tar.bz2",
+      "parent_id": "part.step:mpg123:pull:pull (mpg123):547",
+      "part": null,
+      "start": "2026-12-02T09:17:42.139",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "part.step",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 6.867,
+      "end": "2026-12-02T09:17:49.393",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 6.867,
+      "id": "part.step:mpg123:build:build (mpg123):617",
+      "lines": [
+        617,
+        618,
+        1325,
+        1326
+      ],
+      "name": "build (mpg123)",
+      "parent_id": "managed:-:-:build:120",
+      "part": "mpg123",
+      "start": "2026-12-02T09:17:42.526",
+      "start_confidence": "explicit",
+      "step": "build"
+    },
+    {
+      "category": "part.step",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.1,
+      "end": "2026-12-02T09:17:49.493",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 0.1,
+      "id": "part.step:mpg123:stage:stage (mpg123):1325",
+      "lines": [
+        1325,
+        1326,
+        1333,
+        1334
+      ],
+      "name": "stage (mpg123)",
+      "parent_id": "managed:-:-:build:120",
+      "part": "mpg123",
+      "start": "2026-12-02T09:17:49.393",
+      "start_confidence": "explicit",
+      "step": "stage"
+    },
+    {
+      "category": "part.step",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.066,
+      "end": "2026-12-02T09:17:49.559",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 0.066,
+      "id": "part.step:mpg123:prime:prime (mpg123):1333",
+      "lines": [
+        1333,
+        1334,
+        1336
+      ],
+      "name": "prime (mpg123)",
+      "parent_id": "managed:-:-:build:120",
+      "part": "mpg123",
+      "start": "2026-12-02T09:17:49.493",
+      "start_confidence": "explicit",
+      "step": "prime"
+    },
+    {
+      "category": "finalize",
+      "children": [
+        "finalize.metadata:-:-:metadata:1336",
+        "finalize.linters:-:-:linters:1344",
+        "finalize.pack:-:-:pack:1872"
+      ],
+      "clock": "managed",
+      "duration_seconds": 0.703,
+      "end": "2026-12-02T09:17:50.262",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.0,
+      "id": "finalize:-:-:finalize:1336",
+      "lines": [
+        1336,
+        1874
+      ],
+      "name": "finalize",
+      "parent_id": "managed:-:-:build:120",
+      "part": null,
+      "start": "2026-12-02T09:17:49.559",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "finalize.metadata",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.007,
+      "end": "2026-12-02T09:17:49.566",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 0.007,
+      "id": "finalize.metadata:-:-:metadata:1336",
+      "lines": [
+        1336,
+        1344
+      ],
+      "name": "metadata",
+      "parent_id": "finalize:-:-:finalize:1336",
+      "part": null,
+      "start": "2026-12-02T09:17:49.559",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "finalize.linters",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.404,
+      "end": "2026-12-02T09:17:49.970",
+      "end_confidence": "inferred",
+      "exclusive_seconds": 0.404,
+      "id": "finalize.linters:-:-:linters:1344",
+      "lines": [
+        1344,
+        1872
+      ],
+      "name": "linters",
+      "parent_id": "finalize:-:-:finalize:1336",
+      "part": null,
+      "start": "2026-12-02T09:17:49.566",
+      "start_confidence": "explicit",
+      "step": null
+    },
+    {
+      "category": "finalize.pack",
+      "children": [],
+      "clock": "managed",
+      "duration_seconds": 0.292,
+      "end": "2026-12-02T09:17:50.262",
+      "end_confidence": "explicit",
+      "exclusive_seconds": 0.292,
+      "id": "finalize.pack:-:-:pack:1872",
+      "lines": [
+        1872,
+        1874
+      ],
+      "name": "pack",
+      "parent_id": "finalize:-:-:finalize:1336",
+      "part": null,
+      "start": "2026-12-02T09:17:49.970",
+      "start_confidence": "explicit",
+      "step": null
+    }
+  ],
+  "log_suggestions": [
+    {
+      "example": "snapcraft finished: {status} in {seconds}s",
+      "id": "run-end",
+      "interval_ids": [
+        "managed:-:-:build:120"
+      ],
+      "library": "craft-application",
+      "reason": "The build ends without an end marker (40.031 s).",
+      "seconds_affected": 40.031,
+      "title": "Log when the application finishes"
+    },
+    {
+      "example": "Pull {part} finished in {seconds}s; Build {part} finished in {seconds}s; Stage {part} finished in {seconds}s; Prime {part} finished in {seconds}s",
+      "id": "step-end",
+      "interval_ids": [
+        "part.step:mpg123:pull:pull (mpg123):547",
+        "part.step:mpg123:build:build (mpg123):617",
+        "part.step:mpg123:stage:stage (mpg123):1325",
+        "part.step:mpg123:prime:prime (mpg123):1333"
+      ],
+      "library": "craft-parts",
+      "reason": "4 lifecycle steps (21.284 s) have estimated end times.",
+      "seconds_affected": 21.284,
+      "title": "Log when each lifecycle step finishes"
+    },
+    {
+      "example": "Downloaded {name} in {seconds}s",
+      "id": "download-end",
+      "interval_ids": [
+        "download.stage_packages:-:-:stage packages:549",
+        "download.stage_snap:-:-:hello:608",
+        "download.stage_snap:-:-:word-salad:610"
+      ],
+      "library": "craft-application",
+      "reason": "3 downloads (11.818 s) have estimated end times.",
+      "seconds_affected": 11.818,
+      "title": "Log when each download finishes"
+    },
+    {
+      "example": "Finished preparing the build environment in {seconds}s",
+      "id": "environment-end",
+      "interval_ids": [
+        "env.build_snaps:-:-:build snaps:531"
+      ],
+      "library": "craft-application",
+      "reason": "1 environment phase (11.469 s) has estimated end times.",
+      "seconds_affected": 11.469,
+      "title": "Log when the build environment is ready"
+    },
+    {
+      "example": "Container stopped in {seconds}s",
+      "id": "teardown-end",
+      "interval_ids": [
+        "container.teardown:-:-:container teardown:1875"
+      ],
+      "library": "craft-providers",
+      "reason": "Teardown (4.183 s) only has a lower bound.",
+      "seconds_affected": 4.183,
+      "title": "Log when the container has stopped"
+    },
+    {
+      "example": "Installed build dependencies in {seconds}s",
+      "id": "package-install-end",
+      "interval_ids": [
+        "env.apt_install:-:-:apt install:188"
+      ],
+      "library": "craft-application",
+      "reason": "1 package installation (2.964 s) has estimated end times.",
+      "seconds_affected": 2.964,
+      "title": "Log when package installation finishes"
+    },
+    {
+      "example": "Log managed execution and the tool's first message as early as possible",
+      "id": "managed-startup",
+      "interval_ids": [
+        "host.unattributed:-:-:managed startup:115"
+      ],
+      "library": "craft-application",
+      "reason": "1.683 s pass between the host wait and the first managed message.",
+      "seconds_affected": 1.683,
+      "title": "Log earlier in the managed instance"
+    },
+    {
+      "example": "Finished {name} in {seconds}s",
+      "id": "finalize-markers",
+      "interval_ids": [
+        "finalize.metadata:-:-:metadata:1336",
+        "finalize.linters:-:-:linters:1344"
+      ],
+      "library": "snapcraft",
+      "reason": "2 finalization phases (0.411 s) have estimated end times.",
+      "seconds_affected": 0.411,
+      "title": "Log when each finalization phase finishes"
+    },
+    {
+      "example": "timing: event=step.end part=<part> step=<step> elapsed=<seconds>",
+      "id": "structured-timing",
+      "interval_ids": [],
+      "library": "craft-application",
+      "reason": "8 other suggestions would be covered by one shared format.",
+      "seconds_affected": 0,
+      "title": "Use one machine-readable timing format"
+    }
+  ],
+  "missing_markers": [
+    {
+      "interval_id": "env.apt_install:-:-:apt install:188",
+      "kind": "env.apt_install.end",
+      "needed_for": "env.apt_install",
+      "seconds_affected": 2.964
+    },
+    {
+      "interval_id": "env.build_snaps:-:-:build snaps:531",
+      "kind": "env.build_snaps.end",
+      "needed_for": "env.build_snaps",
+      "seconds_affected": 11.469
+    },
+    {
+      "interval_id": "part.step:mpg123:pull:pull (mpg123):547",
+      "kind": "step.end",
+      "needed_for": "part.step",
+      "seconds_affected": 14.251
+    },
+    {
+      "interval_id": "download.stage_packages:-:-:stage packages:549",
+      "kind": "download.stage_packages.end",
+      "needed_for": "download.stage_packages",
+      "seconds_affected": 1.938
+    },
+    {
+      "interval_id": "download.stage_snap:-:-:hello:608",
+      "kind": "download.stage_snap.end",
+      "needed_for": "download.stage_snap",
+      "seconds_affected": 5.534
+    },
+    {
+      "interval_id": "download.stage_snap:-:-:word-salad:610",
+      "kind": "download.stage_snap.end",
+      "needed_for": "download.stage_snap",
+      "seconds_affected": 4.346
+    },
+    {
+      "interval_id": "part.step:mpg123:build:build (mpg123):617",
+      "kind": "step.end",
+      "needed_for": "part.step",
+      "seconds_affected": 6.867
+    },
+    {
+      "interval_id": "part.step:mpg123:stage:stage (mpg123):1325",
+      "kind": "step.end",
+      "needed_for": "part.step",
+      "seconds_affected": 0.1
+    },
+    {
+      "interval_id": "part.step:mpg123:prime:prime (mpg123):1333",
+      "kind": "step.end",
+      "needed_for": "part.step",
+      "seconds_affected": 0.066
+    },
+    {
+      "interval_id": "finalize.metadata:-:-:metadata:1336",
+      "kind": "finalize.metadata.end",
+      "needed_for": "finalize.metadata",
+      "seconds_affected": 0.007
+    },
+    {
+      "interval_id": "finalize.linters:-:-:linters:1344",
+      "kind": "finalize.linters.end",
+      "needed_for": "finalize.linters",
+      "seconds_affected": 0.404
+    }
+  ],
+  "parser_version": "0.1.0",
+  "run": {
+    "base": "core22",
+    "code_path": "legacy-fallback",
+    "command": "pack",
+    "provider": "lxd",
+    "target": "amd64",
+    "tool": "snapcraft",
+    "version": "9.2.1.post80+dirty"
+  },
+  "schema_version": 1,
+  "status": "success",
+  "summary": {
+    "aggregate_downloaded_bytes": {
+      "download.apt_total": 38500000
+    },
+    "apt_downloaded_bytes": 38500000,
+    "artifact_downloaded_bytes": {
+      "download.stage_package": 2298126.0
+    },
+    "build_seconds": 6.867,
+    "container_create_seconds": 6.983,
+    "container_setup_seconds": 9.687,
+    "downloaded_bytes": 2298126,
+    "environment_seconds": {
+      "env.apt_install": 2.964,
+      "env.apt_update": 3.56,
+      "env.build_packages": 6.527,
+      "env.build_snaps": 11.469
+    },
+    "finalize_seconds": 0.703,
+    "host_wait_seconds": 41.84,
+    "managed_seconds": 40.031,
+    "outer_is_lower_bound": true,
+    "outer_seconds": 63.15,
+    "prime_seconds": 0.066,
+    "pull_seconds": 14.251,
+    "stage_seconds": 0.1,
+    "steps": {
+      "build": 6.867,
+      "prime": 0.066,
+      "pull": 14.251,
+      "stage": 0.1
+    },
+    "teardown_seconds": 4.183
+  }
+}

@@ -81,7 +81,7 @@ def _sample_all_intervals(
     lines, diagnostics = read_log(sample_log_path)
     adapters = select_adapters(lines, "auto", diagnostics)
     events = extract_events(lines, adapters, diagnostics)
-    intervals = build_intervals(events, lines, diagnostics, adapters=adapters)
+    intervals, _ = build_intervals(events, lines, diagnostics, adapters=adapters)
     compute_exclusive(intervals)
     return intervals, diagnostics, lines
 
@@ -448,7 +448,7 @@ def test_missing_managed_log_keeps_host_wait_without_build_intervals() -> None:
     ]
     diagnostics = Diagnostics()
 
-    intervals = build_intervals(
+    intervals, _ = build_intervals(
         events,
         lines,
         diagnostics,
@@ -503,7 +503,7 @@ def _sample_downloads(sample_log_path: Path):
     lines, diagnostics = read_log(sample_log_path)
     adapters = select_adapters(lines, "auto", diagnostics)
     events = extract_events(lines, adapters, diagnostics)
-    intervals = build_intervals(events, lines, diagnostics, adapters=adapters)
+    intervals, _ = build_intervals(events, lines, diagnostics, adapters=adapters)
     compute_exclusive(intervals)
     return build_downloads(events, intervals)
 

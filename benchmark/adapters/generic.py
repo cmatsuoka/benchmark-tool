@@ -61,6 +61,26 @@ def _cache_hit(match: re.Match[str], line: LogLine) -> dict[str, Any]:  # noqa: 
     return {"attrs": {"cache": "hit"}}
 
 
+def _timing(match: re.Match[str], line: LogLine) -> dict[str, Any]:  # noqa: ARG001
+    """Parse ``timing: event=... key=value`` lines emitted by any craft tool."""
+    values: dict[str, Any] = {}
+    for item in match.group("kv").split():
+        key, _, raw = item.partition("=")
+        try:
+            values[key] = float(raw)
+        except ValueError:
+            values[key] = raw
+    kind = values.pop("event", None)
+    if not isinstance(kind, str):
+        return {"skip": True}
+    fields: dict[str, Any] = {"kind": kind}
+    for key in ("part", "step", "name"):
+        if key in values:
+            fields[key] = str(values.pop(key))
+    fields["attrs"] = values
+    return fields
+
+
 def _rule(
     kind: str,
     pattern: str,
@@ -235,4 +255,5 @@ _RULES: tuple[Rule, ...] = (
         r"^(Traceback \(most recent call last\)|Failed to |Error: )",
         extract=_failure,
     ),
+    _rule("timing", r"^timing: (?P<kv>(?:\w+=\S+ ?)+)$", extract=_timing),
 )
