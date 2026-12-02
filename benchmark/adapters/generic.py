@@ -81,7 +81,7 @@ def _rule(
 class GenericAdapter:
     name = "generic"
 
-    def detect(self, _lines: Sequence[LogLine]) -> bool:
+    def detect(self, lines: Sequence[LogLine]) -> bool:  # noqa: ARG002
         return True
 
     def rules(self) -> Sequence[Rule]:

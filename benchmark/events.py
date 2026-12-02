@@ -7,7 +7,45 @@ from collections import Counter
 from collections.abc import Sequence
 
 from benchmark.adapters.base import Adapter, Rule
+from benchmark.adapters.generic import GenericAdapter
+from benchmark.adapters.rockcraft import RockcraftAdapter
+from benchmark.adapters.snapcraft import SnapcraftAdapter
 from benchmark.models import Clock, Diagnostics, Event, LogLine
+
+ADAPTERS: list[Adapter] = [SnapcraftAdapter(), RockcraftAdapter()]
+
+_START = re.compile(r"^Starting (?P<tool>[\w-]+), version")
+
+
+def _detected_tool(lines: Sequence[LogLine]) -> str:
+    for line in lines:
+        match = _START.match(line.message)
+        if match is not None:
+            return match.group("tool")
+    return "unknown"
+
+
+def select_adapters(
+    lines: Sequence[LogLine],
+    tool: str,
+    diagnostics: Diagnostics | None = None,
+) -> list[Adapter]:
+    """Choose the tool adapter (if any) plus the generic adapter."""
+    generic = GenericAdapter()
+    if tool == "auto":
+        for adapter in ADAPTERS:
+            if adapter.detect(lines):
+                return [adapter, generic]
+    else:
+        for adapter in ADAPTERS:
+            if adapter.name == tool:
+                return [adapter, generic]
+
+    if diagnostics is not None:
+        diagnostics.warnings.append(
+            f"No adapter for tool '{_detected_tool(lines)}'; using generic rules only."
+        )
+    return [generic]
 
 
 def extract_events(
