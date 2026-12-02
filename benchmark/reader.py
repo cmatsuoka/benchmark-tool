@@ -33,7 +33,26 @@ def parse_line(number: int, raw: str) -> LogLine | None:
     """Parse one physical log line, or return ``None`` if it has no timestamp."""
     match = LINE_RE.match(raw)
     if match is None:
-        return None
+        # Some craft providers write the managed log with only its ``::``
+        # prefix.  It is still a managed-clock line, not a continuation of
+        # the host line that preceded it.
+        nested = NESTED_RE.match(raw)
+        if nested is None:
+            return None
+        try:
+            timestamp = _parse_timestamp(nested.group(1))
+        except ValueError:
+            return None
+        return LogLine(
+            number=number,
+            raw=raw,
+            timestamps=(timestamp,),
+            clock=Clock.MANAGED,
+            time=timestamp,
+            message=nested.group("rest"),
+            is_subprocess_output=False,
+            continuation_of=None,
+        )
 
     timestamp_strings = [match.group(1)]
     rest = match.group("rest")

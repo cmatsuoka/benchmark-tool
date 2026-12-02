@@ -35,6 +35,20 @@ def test_parse_managed_line(sample_log_path: Path) -> None:
     assert line.is_subprocess_output is False
 
 
+def test_parse_standalone_managed_line() -> None:
+    line = parse_line(
+        251,
+        ":: 2026-12-02 14:36:50.229 Starting snapcraft, version 9.2.1",
+    )
+
+    assert line is not None
+    assert line.timestamps == (datetime(2026, 12, 2, 14, 36, 50, 229000),)
+    assert line.clock is Clock.MANAGED
+    assert line.time == datetime(2026, 12, 2, 14, 36, 50, 229000)
+    assert line.message == "Starting snapcraft, version 9.2.1"
+    assert line.is_subprocess_output is False
+
+
 def test_parse_subprocess_output(sample_log_path: Path) -> None:
     raw = _physical_lines(sample_log_path)[185]
 
