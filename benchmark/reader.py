@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import Path
 
 from benchmark.models import Clock, Diagnostics, LogLine
+from benchmark.redact import redact
 
 TS = r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})"
 LINE_RE = re.compile(rf"^{TS} (?P<rest>.*)$")
@@ -85,7 +86,13 @@ def _merge_continuations(
     return merged
 
 
-def read_log(path: Path) -> tuple[list[LogLine], Diagnostics]:
+def read_log(
+    path: Path,
+    *,
+    redact_paths: bool = True,
+    home: str | None = None,
+    hostname: str | None = None,
+) -> tuple[list[LogLine], Diagnostics]:
     """Read a log file into parsed lines and diagnostics."""
     diagnostics = Diagnostics()
     lines: list[LogLine] = []
@@ -94,7 +101,12 @@ def read_log(path: Path) -> tuple[list[LogLine], Diagnostics]:
     with path.open(encoding="utf-8", errors="replace") as stream:
         for number, raw_line in enumerate(stream, start=1):
             total_lines = number
-            raw = raw_line.rstrip("\r\n")
+            raw = redact(
+                raw_line.rstrip("\r\n"),
+                redact_paths=redact_paths,
+                home=home,
+                hostname=hostname,
+            )
             line = parse_line(number, raw)
             if line is None:
                 diagnostics.untimestamped_lines += 1
