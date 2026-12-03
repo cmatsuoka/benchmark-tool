@@ -9,6 +9,7 @@ from benchmark.cli import main
 from benchmark.redact import SECRET_PATTERNS
 from benchmark.render.json_report import to_json
 from benchmark.render.markdown_report import NOT_AVAILABLE, to_markdown
+from benchmark.render.svg_charts import categories, scatter, timeline
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 SCHEMA = json.loads(
@@ -132,6 +133,45 @@ def test_cli_writes_reports(sample_log_path: Path, tmp_path: Path) -> None:
     assert code == 0
     Draft202012Validator(SCHEMA).validate(json.loads(json_path.read_text()))
     assert md_path.read_text().startswith("# Build benchmark")
+
+
+def test_charts_create_svg_files(sample_log_path: Path, tmp_path: Path) -> None:
+    pytest.importorskip("matplotlib")
+    report = analyze(sample_log_path)
+    paths = [
+        tmp_path / name for name in ("timeline.svg", "categories.svg", "scatter.svg")
+    ]
+    timeline(report, paths[0])
+    categories(report, paths[1])
+    scatter(report, paths[2])
+    assert all(path.read_text(encoding="utf-8").startswith("<?xml") for path in paths)
+
+
+def test_cli_writes_charts_and_links_them(
+    sample_log_path: Path, tmp_path: Path
+) -> None:
+    pytest.importorskip("matplotlib")
+    plots = tmp_path / "plots"
+    markdown = tmp_path / "report.md"
+    assert (
+        main(
+            [
+                "analyze",
+                str(sample_log_path),
+                "--plots",
+                str(plots),
+                "--markdown",
+                str(markdown),
+            ]
+        )
+        == 0
+    )
+    assert all(
+        (plots / name).exists()
+        for name in ("timeline.svg", "categories.svg", "scatter.svg")
+    )
+    text = markdown.read_text(encoding="utf-8")
+    assert "![plots/timeline.svg](plots/timeline.svg)" in text
 
 
 def test_cli_prints_markdown_by_default(

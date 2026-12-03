@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from importlib.util import find_spec
@@ -11,6 +12,7 @@ from pathlib import Path
 from benchmark.pipeline import analyze
 from benchmark.render.json_report import to_json
 from benchmark.render.markdown_report import to_markdown
+from benchmark.render.svg_charts import categories, scatter, timeline
 
 PLOTS_MESSAGE = "Charts need the plots extra: pip install 'benchmark[plots]'"
 
@@ -47,7 +49,18 @@ def _analyze(args: argparse.Namespace) -> int:
 
     for warning in report.diagnostics.warnings:
         print(f"warning: {warning}", file=sys.stderr)
-    markdown = to_markdown(report)
+    chart_paths: list[str] = []
+    if args.plots is not None:
+        args.plots.mkdir(parents=True, exist_ok=True)
+        charts = ("timeline.svg", "categories.svg", "scatter.svg")
+        timeline(report, args.plots / charts[0])
+        categories(report, args.plots / charts[1])
+        scatter(report, args.plots / charts[2])
+        base = args.markdown.parent if args.markdown is not None else Path.cwd()
+        chart_paths = [
+            Path(os.path.relpath(args.plots / name, base)).as_posix() for name in charts
+        ]
+    markdown = to_markdown(report, chart_paths)
     if args.json is None and args.markdown is None:
         sys.stdout.write(markdown)
     if args.json is not None:
